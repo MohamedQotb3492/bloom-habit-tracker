@@ -61,6 +61,14 @@ public class GlobalExceptionHandler(
                 "A record with the same unique value already exists.");
         }
 
+        if (exception is UnauthorizedAccessException)
+        {
+            return (
+                StatusCodes.Status401Unauthorized,
+                "Unauthorized",
+                "Authentication is required.");
+        }
+
         if (exception is BadHttpRequestException badRequest)
         {
             return (

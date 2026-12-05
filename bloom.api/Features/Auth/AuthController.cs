@@ -1,0 +1,44 @@
+using bloom.api.Features.Auth.Dtos;
+using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace bloom.api.Features.Auth;
+
+[ApiController]
+[Route("auth")]
+public class AuthController(
+    IAuthService authService,
+    IValidator<RegisterRequestDto> registerValidator,
+    IValidator<LoginRequestDto> loginValidator) : ControllerBase
+{
+    [AllowAnonymous]
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterRequestDto request, CancellationToken ct)
+    {
+        var validation = await registerValidator.ValidateAsync(request, ct);
+        if (!validation.IsValid)
+            return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
+
+        var result = await authService.RegisterAsync(request, ct);
+        if (result.Error is not null)
+            return Problem(detail: result.Error, statusCode: result.StatusCode);
+
+        return StatusCode(result.StatusCode, result.Data);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken ct)
+    {
+        var validation = await loginValidator.ValidateAsync(request, ct);
+        if (!validation.IsValid)
+            return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
+
+        var result = await authService.LoginAsync(request, ct);
+        if (result.Error is not null)
+            return Problem(detail: result.Error, statusCode: result.StatusCode);
+
+        return Ok(result.Data);
+    }
+}
