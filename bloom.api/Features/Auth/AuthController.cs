@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace bloom.api.Features.Auth;
 
 [ApiController]
-[Route("auth")]
+[Route("api/auth")]
 public class AuthController(
     IAuthService authService,
     IValidator<RegisterRequestDto> registerValidator,
