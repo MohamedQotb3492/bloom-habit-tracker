@@ -7,24 +7,72 @@ namespace bloom.api.Features.CheckIns;
 [Route("api/habits/{habitId:int}/check-ins")]
 public class CheckInsController(ICheckInService checkInService) : ControllerBase
 {
+    [HttpGet]
+    public async Task<IActionResult> GetRecent(
+        int habitId,
+        [FromQuery] int days = 35,
+        CancellationToken ct = default)
+    {
+        var result = await checkInService.GetRecentAsync(habitId, days, ct);
+        return ToActionResult(result);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CheckInToday(
-        int habitId, [FromBody] CheckInRequestDto request, CancellationToken ct)
+        int habitId,
+        [FromBody] CheckInRequestDto? request = null,
+        CancellationToken ct = default)
     {
-        var result = await checkInService.CheckInTodayAsync(habitId, request, ct);
+        var result = await checkInService.CheckInTodayAsync(habitId, request ?? new CheckInRequestDto(), ct);
         return ToActionResult(result);
     }
 
     [HttpPost("yesterday")]
     public async Task<IActionResult> CheckInYesterday(
-        int habitId, [FromBody] CheckInRequestDto request, CancellationToken ct)
+        int habitId,
+        [FromBody] CheckInRequestDto? request = null,
+        CancellationToken ct = default)
     {
-        var result = await checkInService.CheckInYesterdayAsync(habitId, request, ct);
+        var result = await checkInService.CheckInYesterdayAsync(habitId, request ?? new CheckInRequestDto(), ct);
+        return ToActionResult(result);
+    }
+
+    [HttpPut]
+    public async Task<IActionResult> UpsertToday(
+        int habitId,
+        [FromBody] CheckInRequestDto? request = null,
+        CancellationToken ct = default)
+    {
+        var result = await checkInService.UpsertTodayAsync(habitId, request ?? new CheckInRequestDto(), ct);
+        return ToActionResult(result);
+    }
+
+    [HttpPut("yesterday")]
+    public async Task<IActionResult> UpsertYesterday(
+        int habitId,
+        [FromBody] CheckInRequestDto? request = null,
+        CancellationToken ct = default)
+    {
+        var result = await checkInService.UpsertYesterdayAsync(habitId, request ?? new CheckInRequestDto(), ct);
+        return ToActionResult(result);
+    }
+
+    [HttpDelete]
+    public async Task<IActionResult> UndoToday(int habitId, CancellationToken ct = default)
+    {
+        var result = await checkInService.UndoTodayAsync(habitId, ct);
+        return ToActionResult(result);
+    }
+
+    [HttpDelete("yesterday")]
+    public async Task<IActionResult> UndoYesterday(int habitId, CancellationToken ct = default)
+    {
+        var result = await checkInService.UndoYesterdayAsync(habitId, ct);
         return ToActionResult(result);
     }
 
     [HttpGet("stats")]
-    public async Task<IActionResult> GetStats(int habitId, CancellationToken ct)
+    public async Task<IActionResult> GetStats(int habitId, CancellationToken ct = default)
     {
         var result = await checkInService.GetStatsAsync(habitId, ct);
         return ToActionResult(result);

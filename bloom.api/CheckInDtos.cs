@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using bloom.api.Data.Entities;
+using bloom.api.Features.Streaks.Dtos;
 
 namespace bloom.api.Features.CheckIns.Dtos;
 
@@ -23,6 +24,19 @@ public class CheckInResponseDto
     public string? Note { get; set; }
 
     public int CheckedInByUserId { get; set; }
+
+    public int CurrentStreak { get; set; }
+    public int LongestStreak { get; set; }
+    public List<UserBadgeDto> NewlyEarnedBadges { get; set; } = [];
+}
+
+public class UndoCheckInResponseDto
+{
+    public int HabitId { get; set; }
+    public DateOnly RemovedDate { get; set; }
+    public int CurrentStreak { get; set; }
+    public int LongestStreak { get; set; }
+    public DateOnly? LastCheckInDate { get; set; }
 }
 
 public class HabitStatsDto
@@ -41,4 +55,10 @@ public class HabitStatsDto
     public decimal? AverageDailyAmount { get; set; }
 
     public decimal? TotalAmount { get; set; }
+
+    public int CurrentStreak { get; set; }
+
+    public int LongestStreak { get; set; }
+
+    public DateOnly? LastCheckInDate { get; set; }
 }

@@ -160,3 +160,32 @@
 @media(max-width:1100px){.friend-columns{grid-template-columns:1fr}.friend-goal-grid{grid-template-columns:repeat(2,1fr)}.habit-history-layout{grid-template-columns:1fr}.heatmap-grid i{aspect-ratio:1.3}.goal-habit-actions{flex-direction:column;align-items:flex-end}.goals-toolbar{align-items:flex-start;flex-direction:column}.sort-control{align-self:flex-end}}
 @media(max-width:760px){.goals-toolbar{gap:13px}.sort-control{align-self:stretch;justify-content:space-between}.sort-control .segmented{flex:1;justify-content:center}.sort-control .segmented button{min-width:0;flex:1}.today-row{flex-wrap:wrap;padding:11px 0}.today-habit-copy{min-width:calc(100% - 54px)}.today-amount{margin-left:35px}.today-row>.button{margin-left:auto}.group-head .text-title{font-size:22px}.group-progress{margin-left:auto}.detail-heading,.habit-detail-heading{align-items:flex-start;flex-direction:column}.detail-actions,.habit-detail-actions{width:100%;flex-wrap:wrap}.detail-actions .button{flex:1}.goal-detail-grid{grid-template-columns:1fr}.goal-progress-banner-row{align-items:flex-start;flex-direction:column}.goal-progress-banner .progress-track{max-width:none}.goal-habit-item{align-items:flex-start;flex-direction:column}.goal-habit-actions{width:100%;flex-direction:row;align-items:center;justify-content:space-between}.goal-habit-footer{align-items:stretch;flex-direction:column}.goal-habit-footer p{margin-bottom:0}.visibility-card{order:-1}.habit-editor-layout{grid-template-columns:1fr}.habit-editor-preview{order:-1}.mode-options{grid-template-columns:1fr}.habit-stats{grid-template-columns:1fr}.habit-stats .stat-card{min-height:100px}.habit-detail-actions .segmented{flex:1}.friend-request-form{padding:18px}.friend-request-form>div{flex-direction:column}.friend-columns{grid-template-columns:1fr}.friend-line{flex-wrap:wrap}.friend-row-actions{margin-left:auto}.friend-line>.muted{margin-left:auto}.friend-goal-grid{grid-template-columns:1fr}.friend-profile-head{margin:23px 0}.friend-profile-head .avatar-large{width:68px;height:68px}.friend-profile-head h1{font-size:32px}.register-screen .auth-brand-panel{height:auto;min-height:40vh}.register-copy h1{font-size:36px}.register-copy ul{gap:7px;margin:14px 0}.register-copy li{font-size:12px}.register-signin{margin-top:6px}.register-screen .auth-form-panel{padding:28px 22px}.register-screen .auth-form{max-width:none}}
 @media(max-width:760px){.habits-list-card{padding:0 14px}}
+.alert-success{border-color:#9fc2ad;background:#ecf6f0;color:#27593c}
+.habit-editor textarea{width:100%;border:1px solid #aeb7ca;border-radius:9px;background:#fcf9fa;padding:12px 15px;color:var(--ink);font-weight:400;resize:vertical;line-height:1.5}
+.inline-category-row{display:flex;gap:8px;align-items:center}
+.inline-category-row select,.inline-category-row input{flex:1;min-width:0}
+.inline-category-row .button{min-height:44px;padding:8px 14px;white-space:nowrap}
+.inline-check{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;margin:4px 0 20px;cursor:pointer}
+.inline-check input{width:18px;height:18px;accent-color:#945671}
+.checkin-card .note-input{width:100%;height:44px;border:1px solid #a8b2c7;border-radius:10px;background:#fcf9fa;padding:0 13px;color:var(--ink);font-weight:400;margin-top:8px}
+.milestone-panel{padding:23px 24px;display:flex;flex-direction:column;gap:18px}
+.milestone-panel h2{font:500 25px 'Playfair Display',Georgia,serif;margin:0}
+.milestone-progress-box{background:var(--ink);color:#fff;border-radius:12px;padding:16px 18px;display:grid;gap:8px}
+.milestone-progress-box .eyebrow{color:#dec2cf}
+.milestone-progress-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;color:#d8dcec}
+.milestone-progress-row b{font:500 18px 'Playfair Display',Georgia,serif;color:#fff}
+.earned-badges-list{display:grid;gap:10px}
+.earned-badge-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.earned-badge-row .badge-medal{width:42px;height:42px;font-size:14px;flex:none;background:var(--ink);border-color:var(--pink);color:#fff}
+.earned-badge-row>div{display:grid;gap:2px;flex:1;min-width:0}
+.earned-badge-row b{font-size:13px}
+.earned-badge-row small{font-size:11px;color:var(--muted)}
+.badge-history-section{margin-top:26px}
+.badge-history-section h2{font:500 24px 'Playfair Display',Georgia,serif;margin:0 0 12px}
+.status-pill.paused{background:#f2ece4;border-color:#dfd3c3;color:#7a6246}
+.detail-right-stack{display:grid;gap:18px;align-content:start}
+.checkin-actions-stack{display:grid;gap:8px;margin:6px 0 13px}
+.checkin-actions-stack .button{margin:0}
+.check-circle{padding:0;color:#fff}
+.check-circle.checked{background:#995f79;border-color:#995f79;color:#fff}
+.check-circle svg{width:15px;height:15px;display:block;stroke:#fff}

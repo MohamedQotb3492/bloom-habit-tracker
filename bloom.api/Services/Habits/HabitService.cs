@@ -31,7 +31,8 @@ public class HabitService : IHabitService
         if (habit is null)
             return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
 
-        return HabitServiceResult<HabitResponseDto>.Success(HabitResponseDto.FromEntity(habit));
+        var dto = await MapSingleHabitAsync(habit, cancellationToken);
+        return HabitServiceResult<HabitResponseDto>.Success(dto);
     }
 
     public async Task<HabitServiceResult<List<HabitResponseDto>>> GetByGoalAsync(
@@ -58,7 +59,7 @@ public class HabitService : IHabitService
                    .ThenBy(h => h.Id);
 
         var habits = await query.ToListAsync(cancellationToken);
-        var response = habits.Select(HabitResponseDto.FromEntity).ToList();
+        var response = await MapGoalHabitsAsync(goalId, habits, cancellationToken);
 
         return HabitServiceResult<List<HabitResponseDto>>.Success(response);
     }
@@ -123,7 +124,8 @@ public class HabitService : IHabitService
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return HabitServiceResult<HabitResponseDto>.Success(HabitResponseDto.FromEntity(habit));
+        var responseDto = await MapSingleHabitAsync(habit, cancellationToken);
+        return HabitServiceResult<HabitResponseDto>.Success(responseDto);
     }
 
     public async Task<HabitServiceResult<HabitResponseDto>> MoveToGoalAsync(
@@ -151,7 +153,8 @@ public class HabitService : IHabitService
         habit.GoalId = goalId;
         await _context.SaveChangesAsync(cancellationToken);
 
-        return HabitServiceResult<HabitResponseDto>.Success(HabitResponseDto.FromEntity(habit));
+        var responseDto = await MapSingleHabitAsync(habit, cancellationToken);
+        return HabitServiceResult<HabitResponseDto>.Success(responseDto);
     }
 
     public async Task<HabitServiceResult> RemoveFromGoalAsync(
@@ -201,6 +204,48 @@ public class HabitService : IHabitService
         _context.Categories
             .AsNoTracking()
             .AnyAsync(c => c.Id == categoryId, cancellationToken);
+
+    private async Task<HabitResponseDto> MapSingleHabitAsync(Habit habit, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var yesterday = today.AddDays(-1);
+
+        var recentLogs = await _context.HabitLogs
+            .AsNoTracking()
+            .Where(l => l.HabitId == habit.Id && (l.LogDate == today || l.LogDate == yesterday))
+            .ToListAsync(cancellationToken);
+
+        var todayLog = recentLogs.FirstOrDefault(l => l.LogDate == today);
+        var yesterdayLog = recentLogs.FirstOrDefault(l => l.LogDate == yesterday);
+
+        return HabitResponseDto.FromEntity(habit, todayLog, yesterdayLog);
+    }
+
+    private async Task<List<HabitResponseDto>> MapGoalHabitsAsync(
+        int goalId,
+        List<Habit> habits,
+        CancellationToken cancellationToken)
+    {
+        if (habits.Count == 0)
+            return [];
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var yesterday = today.AddDays(-1);
+
+        var recentLogs = await _context.HabitLogs
+            .AsNoTracking()
+            .Where(l => l.Habit.GoalId == goalId && (l.LogDate == today || l.LogDate == yesterday))
+            .ToListAsync(cancellationToken);
+
+        var logsByKey = recentLogs.ToDictionary(l => (l.HabitId, l.LogDate));
+
+        return habits.Select(h =>
+        {
+            logsByKey.TryGetValue((h.Id, today), out var todayLog);
+            logsByKey.TryGetValue((h.Id, yesterday), out var yesterdayLog);
+            return HabitResponseDto.FromEntity(h, todayLog, yesterdayLog);
+        }).ToList();
+    }
 
     private static void ApplyNormalizedInput(Habit habit, HabitInputDto dto)
     {

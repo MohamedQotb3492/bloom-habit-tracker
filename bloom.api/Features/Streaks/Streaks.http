@@ -1,0 +1,23 @@
+@baseUrl = http://localhost:5212
+@token = REPLACE_WITH_JWT
+@habitId = 1
+
+### Get streak details & earned badges for a habit
+GET {{baseUrl}}/api/habits/{{habitId}}/streak
+Authorization: Bearer {{token}}
+
+### Get current user's overall streaks summary across all habits
+GET {{baseUrl}}/api/streaks/summary
+Authorization: Bearer {{token}}
+
+### List all milestone badges (with earned status for current user)
+GET {{baseUrl}}/api/badges
+Authorization: Bearer {{token}}
+
+### List all badges earned by the current user
+GET {{baseUrl}}/api/badges/me
+Authorization: Bearer {{token}}
+
+### List badges earned by the current user for a specific habit
+GET {{baseUrl}}/api/badges/me?habitId={{habitId}}
+Authorization: Bearer {{token}}

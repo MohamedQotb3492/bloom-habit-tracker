@@ -110,8 +110,17 @@ public class GoalsController : ControllerBase
         if (goal == null)
             return NotFound();
 
+        // Remove UserBadges linked to habits in this goal first (UserBadge.Habit uses DeleteBehavior.Restrict).
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        await _context.UserBadges
+            .Where(ub => ub.Habit.GoalId == goal.Id)
+            .ExecuteDeleteAsync();
+
         _context.Goals.Remove(goal);
         await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
         return NoContent();
     }
 }

@@ -98,11 +98,27 @@ All endpoints require a valid JWT Bearer token by default (fallback `[Authorize]
 | `DELETE` | `/api/goals/{id}` | Required | Delete a goal |
 | `GET` | `/api/categories` | Required | List categories |
 | `POST` | `/api/categories` | Required | Create a category |
-| `POST` | `/api/habits/{habitId}/check-ins` | Required | Log a check-in for today |
+| `GET` | `/api/habits/{id}` | Required | Get a habit by ID |
+| `GET` | `/api/goals/{goalId}/habits?sortBy=date\|priority` | Required | List habits in a goal |
+| `POST` | `/api/habits` | Required | Create a habit |
+| `PUT` | `/api/habits/{id}` | Required | Update a habit |
+| `PATCH` | `/api/habits/{id}/goal` | Required | Move a habit to another goal |
+| `DELETE` | `/api/goals/{goalId}/habits/{habitId}` | Required | Remove a habit from a goal |
+| `DELETE` | `/api/habits/{id}` | Required | Delete a habit |
+| `GET` | `/api/habits/{habitId}/check-ins?days=35` | Required | List recent check-ins for a habit |
+| `POST` | `/api/habits/{habitId}/check-ins` | Required | Log a check-in for today (defaults to `TargetCount` for Amount habits when omitted) |
 | `POST` | `/api/habits/{habitId}/check-ins/yesterday` | Required | Log a check-in for yesterday |
-| `GET` | `/api/habits/{habitId}/check-ins/stats` | Required | Get check-in stats for a habit |
+| `PUT` | `/api/habits/{habitId}/check-ins` | Required | Create or update today's check-in amount/note |
+| `PUT` | `/api/habits/{habitId}/check-ins/yesterday` | Required | Create or update yesterday's check-in amount/note |
+| `DELETE` | `/api/habits/{habitId}/check-ins` | Required | Undo today's check-in and recalculate streaks |
+| `DELETE` | `/api/habits/{habitId}/check-ins/yesterday` | Required | Undo yesterday's check-in and recalculate streaks |
+| `GET` | `/api/habits/{habitId}/check-ins/stats` | Required | Get check-in stats and streak info for a habit |
+| `GET` | `/api/habits/{habitId}/streak` | Required | Get a habit's streak, next milestone, and earned badges |
+| `GET` | `/api/streaks/summary` | Required | Get overall streak summary across the current user's habits |
+| `GET` | `/api/badges` | Required | List all milestone badges with earned status |
+| `GET` | `/api/badges/me?habitId=` | Required | List badges earned by the current user (optionally filtered by habit) |
 
-*Upcoming modules: Users (`/api/users/me`), Habits, Streaks & Badges, Friends & Shared Permissions.*
+*Upcoming modules: Users (`/api/users/me`), Friends & Shared Permissions.*
 
 ---
 
@@ -116,7 +132,8 @@ bloom/
 │   ├── Data/             # AppDbContext, DevSeeder, Entities/
 │   ├── DTOs/             # Goal & Category DTOs
 │   ├── Features/
-│   │   └── Auth/         # AuthController, AuthService, JwtTokenService, Dtos/, Validators/
+│   │   ├── Auth/         # AuthController, AuthService, JwtTokenService, Dtos/, Validators/
+│   │   └── Streaks/      # StreaksController, StreakService, StreakCalculator, Dtos/
 │   ├── CheckInsController.cs / CheckInService.cs / CheckInDtos.cs
 │   ├── Migrations/       # EF Core migrations (managed by Dev 1)
 │   └── Program.cs
