@@ -23,7 +23,7 @@ public class StreakService(
     ICurrentUser currentUser,
     IPermissionService permissions) : IStreakService
 {
-    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today() => AppClock.Today();
 
     public async Task<StreakUpdateResult> OnCheckInAddedAsync(
         int habitId,

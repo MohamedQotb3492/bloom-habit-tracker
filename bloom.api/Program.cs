@@ -16,6 +16,9 @@ using bloom.api.Services.Habits;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// "Today" for check-ins/streaks follows this time zone (default Africa/Cairo), not UTC.
+AppClock.Configure(builder.Configuration["App:TimeZone"]);
+
 // Add services to the container.
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -107,7 +110,7 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("Swagger:Enabled", true))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
@@ -115,9 +118,18 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Serve the built React frontend from wwwroot/ in production (before auth fallback policy).
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Return JSON 404 for unknown /api/* routes; fall back all other routes to React's index.html.
+app.Map("/api/{**slug}", () => Results.Problem(detail: "API endpoint not found.", statusCode: StatusCodes.Status404NotFound))
+    .AllowAnonymous();
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();

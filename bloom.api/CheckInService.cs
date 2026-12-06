@@ -38,7 +38,7 @@ public class CheckInService(
         int LongestStreak,
         DateOnly? LastCheckInDate);
 
-    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today() => AppClock.Today();
 
     public async Task<CheckInResult<List<CheckInResponseDto>>> GetRecentAsync(
         int habitId,

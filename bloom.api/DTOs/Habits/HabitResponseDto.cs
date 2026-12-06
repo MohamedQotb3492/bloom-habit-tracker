@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using bloom.api.Data.Entities;
+using bloom.api.Common;
 using bloom.api.Features.Streaks;
 
 namespace bloom.api.DTOs.Habits;
@@ -50,7 +51,7 @@ public class HabitResponseDto
         CurrentStreak = StreakCalculator.GetEffectiveCurrentStreak(
             habit.CurrentStreak,
             habit.LastCheckInDate,
-            DateOnly.FromDateTime(DateTime.UtcNow)),
+            AppClock.Today()),
         LongestStreak = habit.LongestStreak,
         LastCheckInDate = habit.LastCheckInDate,
         GoalId = habit.GoalId,

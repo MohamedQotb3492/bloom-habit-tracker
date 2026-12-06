@@ -86,7 +86,7 @@ public class HabitService : IHabitService
         {
             GoalId = goalId,
             Priority = dto.Priority ?? Priority.Medium,
-            StartDate = dto.StartDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+            StartDate = dto.StartDate ?? AppClock.Today(),
             IsActive = true,
             CurrentStreak = 0,
             LongestStreak = 0,
@@ -227,7 +227,7 @@ public class HabitService : IHabitService
 
     private async Task<HabitResponseDto> MapSingleHabitAsync(Habit habit, CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = AppClock.Today();
         var yesterday = today.AddDays(-1);
 
         var recentLogs = await _context.HabitLogs
@@ -249,7 +249,7 @@ public class HabitService : IHabitService
         if (habits.Count == 0)
             return [];
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = AppClock.Today();
         var yesterday = today.AddDays(-1);
 
         var recentLogs = await _context.HabitLogs

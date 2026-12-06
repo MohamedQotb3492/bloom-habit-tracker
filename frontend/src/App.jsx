@@ -7,9 +7,14 @@ const NAV = [
 ];
 const KEY = 'bloom-local-state';
 
-const utcTodayIso = () => new Date().toISOString().slice(0, 10);
-const utcOffsetIso = (offsetDays) => {
+const pad2 = (n) => String(n).padStart(2, '0');
+// Calendar days use the browser's local time zone (matches the server's Africa/Cairo day for Egypt).
+const todayIso = () => {
   const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+};
+const offsetIso = (offsetDays) => {
+  const d = new Date(`${todayIso()}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 };
@@ -51,11 +56,11 @@ const sampleIncomingRequests = [
 ];
 
 const sampleHabits = [
-  { id: 'walk', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Morning walk', description: '20 minutes outside', type: 'Completed', unit: null, targetCount: null, priority: 'High', startDate: '2026-11-17', isActive: true, checkedInToday: true, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 12, longestStreak: 12, lastCheckInDate: utcTodayIso() },
-  { id: 'water', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Drink water', description: '', type: 'Amount', unit: 'glasses', targetCount: 8, priority: 'Medium', startDate: '2026-11-17', isActive: true, checkedInToday: true, todayAmount: 6, todayNote: null, checkedInYesterday: true, yesterdayAmount: 8, yesterdayNote: null, currentStreak: 9, longestStreak: 14, lastCheckInDate: utcTodayIso() },
-  { id: 'stretch', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Stretch for 10 minutes', description: '', type: 'Completed', unit: null, targetCount: null, priority: 'Low', startDate: '2026-11-20', isActive: true, checkedInToday: false, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 3, longestStreak: 5, lastCheckInDate: utcOffsetIso(-1) },
-  { id: 'read', goalId: 'demo-2', goalTitle: 'Quiet Mind', categoryId: 'demo-mind', categoryName: 'Mind', title: 'Read 30 pages', description: '', type: 'Amount', unit: 'pages', targetCount: 30, priority: 'Medium', startDate: '2026-11-18', isActive: true, checkedInToday: false, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: 30, yesterdayNote: null, currentStreak: 5, longestStreak: 9, lastCheckInDate: utcOffsetIso(-1) },
-  { id: 'journal', goalId: 'demo-2', goalTitle: 'Quiet Mind', categoryId: 'demo-mind', categoryName: 'Mind', title: 'Evening journal', description: '', type: 'Completed', unit: null, targetCount: null, priority: 'Medium', startDate: '2026-11-18', isActive: true, checkedInToday: true, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 12, longestStreak: 12, lastCheckInDate: utcTodayIso() },
+  { id: 'walk', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Morning walk', description: '20 minutes outside', type: 'Completed', unit: null, targetCount: null, priority: 'High', startDate: '2026-11-17', isActive: true, checkedInToday: true, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 12, longestStreak: 12, lastCheckInDate: todayIso() },
+  { id: 'water', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Drink water', description: '', type: 'Amount', unit: 'glasses', targetCount: 8, priority: 'Medium', startDate: '2026-11-17', isActive: true, checkedInToday: true, todayAmount: 6, todayNote: null, checkedInYesterday: true, yesterdayAmount: 8, yesterdayNote: null, currentStreak: 9, longestStreak: 14, lastCheckInDate: todayIso() },
+  { id: 'stretch', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Stretch for 10 minutes', description: '', type: 'Completed', unit: null, targetCount: null, priority: 'Low', startDate: '2026-11-20', isActive: true, checkedInToday: false, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 3, longestStreak: 5, lastCheckInDate: offsetIso(-1) },
+  { id: 'read', goalId: 'demo-2', goalTitle: 'Quiet Mind', categoryId: 'demo-mind', categoryName: 'Mind', title: 'Read 30 pages', description: '', type: 'Amount', unit: 'pages', targetCount: 30, priority: 'Medium', startDate: '2026-11-18', isActive: true, checkedInToday: false, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: 30, yesterdayNote: null, currentStreak: 5, longestStreak: 9, lastCheckInDate: offsetIso(-1) },
+  { id: 'journal', goalId: 'demo-2', goalTitle: 'Quiet Mind', categoryId: 'demo-mind', categoryName: 'Mind', title: 'Evening journal', description: '', type: 'Completed', unit: null, targetCount: null, priority: 'Medium', startDate: '2026-11-18', isActive: true, checkedInToday: true, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 12, longestStreak: 12, lastCheckInDate: todayIso() },
   { id: 'guitar', goalId: 'demo-3', goalTitle: 'Craft', categoryId: 'demo-learning', categoryName: 'Learning', title: 'Practice guitar', description: '', type: 'Amount', unit: 'minutes', targetCount: 20, priority: 'High', startDate: '2026-11-20', isActive: true, checkedInToday: false, todayAmount: null, todayNote: null, checkedInYesterday: false, yesterdayAmount: null, yesterdayNote: null, currentStreak: 0, longestStreak: 4, lastCheckInDate: null },
 ];
 
@@ -119,8 +124,7 @@ function buildDemoBadges(habits) {
 
 function buildHeatmapCells(recentLogs, habitType, targetCount) {
   const logsByDate = Object.fromEntries((recentLogs || []).map((l) => [l.logDate, l]));
-  const now = new Date();
-  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const todayUtc = new Date(`${todayIso()}T00:00:00Z`);
   // Align the 35-day grid so columns match Mon (0) .. Sun (6) and the current week is on the bottom row.
   const dowMondayZero = (todayUtc.getUTCDay() + 6) % 7;
   const endOfGrid = new Date(todayUtc);
@@ -240,8 +244,8 @@ export default function App() {
       const goalsById = Object.fromEntries(goalsData.map((g) => [g.id, g]));
       const categoriesById = Object.fromEntries(categoriesData.map((c) => [c.id, c]));
       const summaryByHabitId = Object.fromEntries((summaryData?.habits || []).map((s) => [s.habitId, s]));
-      const todayIso = utcTodayIso();
-      const yesterdayIso = utcOffsetIso(-1);
+      const todayIso = todayIso();
+      const yesterdayIso = offsetIso(-1);
 
       const flatHabits = habitGroups.flat().map((h) => ({
         ...h,
@@ -524,7 +528,7 @@ export default function App() {
             type: values.type,
             unit: isAmount ? values.unit.trim() : null,
             targetCount: parsedTarget,
-            startDate: values.startDate || utcTodayIso(),
+            startDate: values.startDate || todayIso(),
             isActive: values.isActive !== false,
           };
           setHabits((items) => items.map((h) => (h.id === updated.id ? updated : h)));
@@ -544,7 +548,7 @@ export default function App() {
             type: values.type,
             unit: isAmount ? values.unit.trim() : null,
             targetCount: parsedTarget,
-            startDate: values.startDate || utcTodayIso(),
+            startDate: values.startDate || todayIso(),
             isActive: true,
             checkedInToday: false,
             todayAmount: null,
@@ -571,7 +575,7 @@ export default function App() {
         unit: isAmount ? values.unit.trim() : null,
         targetCount: parsedTarget,
         categoryId: categoryId ? Number(categoryId) : null,
-        startDate: values.startDate || utcTodayIso(),
+        startDate: values.startDate || todayIso(),
       };
 
       if (editingHabit?.id) {
@@ -679,7 +683,7 @@ export default function App() {
           ...h,
           ...(day === 'Yesterday'
             ? { checkedInYesterday: true, yesterdayAmount: resolved, yesterdayNote: note ?? h.yesterdayNote }
-            : { checkedInToday: true, todayAmount: resolved, todayNote: note ?? h.todayNote, lastCheckInDate: utcTodayIso() }),
+            : { checkedInToday: true, todayAmount: resolved, todayNote: note ?? h.todayNote, lastCheckInDate: todayIso() }),
           currentStreak: nextStreak,
           longestStreak: Math.max(h.longestStreak || 0, nextStreak),
         };
@@ -712,7 +716,7 @@ export default function App() {
           ...h,
           ...(day === 'Yesterday'
             ? { checkedInYesterday: true, yesterdayAmount: res.amount ?? h.yesterdayAmount, yesterdayNote: res.note ?? h.yesterdayNote }
-            : { checkedInToday: true, todayAmount: res.amount ?? h.todayAmount, todayNote: res.note ?? h.todayNote, lastCheckInDate: res.logDate || utcTodayIso() }),
+            : { checkedInToday: true, todayAmount: res.amount ?? h.todayAmount, todayNote: res.note ?? h.todayNote, lastCheckInDate: res.logDate || todayIso() }),
           currentStreak: res.currentStreak ?? h.currentStreak,
           longestStreak: res.longestStreak ?? h.longestStreak,
         };
@@ -1874,7 +1878,7 @@ function HabitForm({ habit, defaultGoalId, goals, categories, onCreateGoal, onCa
     type: habit?.type || 'Completed',
     unit: habit?.unit || '',
     targetCount: habit?.targetCount ?? '',
-    startDate: habit?.startDate || utcTodayIso(),
+    startDate: habit?.startDate || todayIso(),
     isActive: habit ? habit.isActive !== false : true,
   });
   const [addingCat, setAddingCat] = useState(false);
@@ -2098,8 +2102,8 @@ function HabitDetail({ habit, demoMode, refreshKey, onBack, onEdit, onDelete, on
   const earnedBadges = streak?.earnedBadges || [];
 
   const demoLogs = [
-    ...(habit.checkedInToday ? [{ logDate: utcTodayIso(), completed: habit.type === 'Completed', amount: habit.todayAmount }] : []),
-    ...(habit.checkedInYesterday ? [{ logDate: utcOffsetIso(-1), completed: habit.type === 'Completed', amount: habit.yesterdayAmount }] : []),
+    ...(habit.checkedInToday ? [{ logDate: todayIso(), completed: habit.type === 'Completed', amount: habit.todayAmount }] : []),
+    ...(habit.checkedInYesterday ? [{ logDate: offsetIso(-1), completed: habit.type === 'Completed', amount: habit.yesterdayAmount }] : []),
   ];
   const heatmapCells = buildHeatmapCells(demoMode ? demoLogs : recentLogs, habit.type, habit.targetCount);
 
