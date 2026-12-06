@@ -177,6 +177,7 @@ function CheckMark() {
 export default function App() {
   const [user, setUser] = useState(() => (getToken() ? getUser() : null));
   const [demoMode, setDemoMode] = useState(() => localStorage.getItem('bloom-demo') === 'true');
+  const [demoName, setDemoName] = useState(() => readLocal().demoName || 'Salma Khaled');
   const [page, setPage] = useState(() => (getToken() || localStorage.getItem('bloom-demo') === 'true' ? 'today' : 'login'));
 
   const [goals, setGoals] = useState(() => (localStorage.getItem('bloom-demo') === 'true' ? (readLocal().demoGoals || sampleGoals) : []));
@@ -217,7 +218,8 @@ export default function App() {
     if (!getToken()) return;
     setLoadingData(true);
     try {
-      const [goalsData, categoriesData, summaryData, catalogData, earnedData] = await Promise.all([
+      const [meData, goalsData, categoriesData, summaryData, catalogData, earnedData] = await Promise.all([
+        api.me().catch(() => null),
         api.goals(),
         api.categories().catch(() => []),
         api.streaksSummary().catch(() => null),
@@ -247,6 +249,7 @@ export default function App() {
           : h.lastCheckInDate === yesterdayIso,
       }));
 
+      if (meData) setUser(meData);
       setGoals(goalsData);
       setCategories(categoriesData);
       setHabits(flatHabits);
@@ -284,9 +287,9 @@ export default function App() {
 
   useEffect(() => {
     if (demoMode) {
-      persistLocal({ demoGoals: goals, demoHabits: habits, friends, friendRequests, sentRequests });
+      persistLocal({ demoName, demoGoals: goals, demoHabits: habits, friends, friendRequests, sentRequests });
     }
-  }, [demoMode, goals, habits, friends, friendRequests, sentRequests, persistLocal]);
+  }, [demoMode, demoName, goals, habits, friends, friendRequests, sentRequests, persistLocal]);
 
   const effectiveSummary = demoMode ? buildDemoSummary(habits) : (streakSummary || {
     bestCurrentStreak: habits.reduce((m, h) => Math.max(m, h.currentStreak || 0), 0),
@@ -302,7 +305,7 @@ export default function App() {
     ? buildDemoBadges(habits)
     : (badgeCatalog.length ? badgeCatalog : defaultMilestones.map((b) => ({ ...b, isEarned: false, earnedCount: 0, firstEarnedAt: null })));
 
-  const displayName = demoMode ? 'Salma Khaled' : (user?.name || 'Bloom User');
+  const displayName = demoMode ? demoName : (user?.name || 'Bloom User');
   const username = demoMode ? 'salma.k' : (user?.username || 'user');
   const initials = displayName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const activeHabits = habits.filter((h) => h.isActive !== false);
@@ -762,14 +765,69 @@ export default function App() {
     }
   }
 
+  async function updateProfileName(nextName) {
+    const trimmed = (nextName || '').trim();
+    if (!trimmed) {
+      setError('Name cannot be empty.');
+      return false;
+    }
+    setError('');
+    setNotice('');
+    if (demoMode) {
+      setDemoName(trimmed);
+      setNotice('Updated your display name (preview mode).');
+      return true;
+    }
+    try {
+      const updated = await api.updateMe(trimmed);
+      setUser(updated);
+      setNotice('Updated your display name.');
+      return true;
+    } catch (e) {
+      if (e.status === 404 || e.status === 405) {
+        setError('Backend needs a restart to apply /api/users/me — stop and re-run bloom.api.');
+      } else if (e.status !== 401) {
+        setError(e.message);
+      }
+      return false;
+    }
+  }
+
+  async function deleteAccount() {
+    const confirmed = window.confirm(
+      'Delete your account permanently? This removes all your goals, habits, check-ins, streaks, badges, and friendships for good.',
+    );
+    if (!confirmed) return;
+
+    setError('');
+    setNotice('');
+    if (demoMode) {
+      logout();
+      setNotice('Exited preview mode.');
+      return;
+    }
+    try {
+      await api.deleteMe();
+      logout();
+      setNotice('Your account has been permanently deleted.');
+    } catch (e) {
+      if (e.status === 405) {
+        setError('Backend needs a restart to apply /api/users/me — stop and re-run bloom.api.');
+      } else if (e.status !== 401) {
+        setError(e.message);
+      }
+    }
+  }
+
   if (!getToken() && !demoMode) {
     return (
       <AuthPage
         mode={page === 'register' ? 'register' : 'login'}
-        onMode={(next) => { setError(''); setPage(next); }}
+        onMode={(next) => { setError(''); setNotice(''); setPage(next); }}
         onSubmit={authenticate}
         onDemo={enterDemo}
         error={error}
+        notice={notice}
       />
     );
   }
@@ -979,6 +1037,8 @@ export default function App() {
             demoMode={demoMode}
             displayName={displayName}
             username={username}
+            onSaveName={updateProfileName}
+            onDeleteAccount={deleteAccount}
             onLogout={logout}
           />
         )}
@@ -995,7 +1055,7 @@ export default function App() {
   );
 }
 
-function AuthPage({ mode, onMode, onSubmit, onDemo, error }) {
+function AuthPage({ mode, onMode, onSubmit, onDemo, error, notice }) {
   const [values, setValues] = useState({ name: '', username: '', email: '', password: '', usernameOrEmail: '' });
   const [busy, setBusy] = useState(false);
   const isRegister = mode === 'register';
@@ -1036,6 +1096,7 @@ function AuthPage({ mode, onMode, onSubmit, onDemo, error }) {
           <span className="eyebrow">{isRegister ? 'Create account' : 'Welcome back'}</span>
           <h2>{isRegister ? 'Join Bloom' : 'Sign in'}</h2>
           {error && <div className="alert" role="alert">{error}</div>}
+          {notice && <div className="alert alert-success" role="status">{notice}</div>}
           {isRegister && (
             <>
               <label>
@@ -2315,9 +2376,39 @@ function BadgesPage({ summary, catalog, earnedBadges, demoMode, onOpenHabit }) {
   );
 }
 
-function ProfilePage({ user, demoMode, displayName, username, onLogout }) {
+function ProfilePage({ user, demoMode, displayName, username, onSaveName, onDeleteAccount, onLogout }) {
+  const [name, setName] = useState(displayName);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setName(displayName);
+  }, [displayName]);
+
   const email = demoMode ? 'salma@example.com' : (user?.email || '');
-  const initials = displayName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  const initials = (name || displayName).split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'U';
+  const sinceText = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    : null;
+
+  async function submit(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSaveName(name);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await onDeleteAccount();
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="page-wrap">
@@ -2325,27 +2416,48 @@ function ProfilePage({ user, demoMode, displayName, username, onLogout }) {
         <span className="avatar avatar-large">{initials}</span>
         <div>
           <h1>{displayName}</h1>
-          <p className="muted">@{username}{demoMode ? ' · preview mode' : ''}</p>
+          <p className="muted">
+            @{username}
+            {demoMode ? ' · preview mode' : (sinceText ? ` · blooming since ${sinceText}` : '')}
+          </p>
         </div>
       </header>
       <div className="profile-columns">
-        <section className="card profile-form">
+        <form className="card profile-form" onSubmit={submit}>
           <h2>Your details</h2>
-          <label>Name<input value={displayName} readOnly /></label>
-          <label>Username<input value={username} readOnly /></label>
-          <label>Email<input type="email" value={email} readOnly /></label>
-          <small className="field-hint">
-            Profile editing and account deletion (`/api/users/me`) are not implemented on the backend yet.
-          </small>
-        </section>
+          <label>
+            Name
+            <input
+              required
+              maxLength="100"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your display name"
+            />
+          </label>
+          <label>
+            Username
+            <input value={username} readOnly />
+            <small className="field-hint">Unique to you. Friends add you with it.</small>
+          </label>
+          <label>
+            Email
+            <input type="email" value={email} readOnly />
+          </label>
+          <button className="button button-primary" disabled={saving || name.trim() === displayName || !name.trim()}>
+            {saving ? 'Saving…' : 'Save name'}
+          </button>
+        </form>
         <section className="card danger-card">
           <div>
-            <h2>Session & account</h2>
-            <p>Sign out of your account on this browser. Account deletion will be enabled once `/api/users/me` is added.</p>
+            <h2>Delete account</h2>
+            <p>This permanently removes your goals, habits, check-ins, streaks, badges, and friendships.</p>
           </div>
           <div className="profile-danger-actions">
-            <button className="button button-danger-outline" disabled>Delete my account</button>
-            <button className="button button-quiet" onClick={onLogout}>Sign out</button>
+            <button type="button" className="button button-danger-outline" disabled={deleting} onClick={handleDelete}>
+              {deleting ? 'Deleting…' : 'Delete my account'}
+            </button>
+            <button type="button" className="button button-quiet" onClick={onLogout}>Sign out</button>
           </div>
         </section>
       </div>

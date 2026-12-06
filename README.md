@@ -91,6 +91,9 @@ All endpoints require a valid JWT Bearer token by default (fallback `[Authorize]
 |---|---|---|---|
 | `POST` | `/api/auth/register` | Public | Create an account and receive a JWT |
 | `POST` | `/api/auth/login` | Public | Sign in by username or email and receive a JWT |
+| `GET` | `/api/users/me` | Required | Get the current user's profile |
+| `PUT` | `/api/users/me` | Required | Update the current user's display name |
+| `DELETE` | `/api/users/me` | Required | Permanently delete the current user's account and data |
 | `GET` | `/api/goals?sortBy=date\|priority` | Required | List current user's goals |
 | `GET` | `/api/goals/{id}` | Required | Get a goal by ID |
 | `POST` | `/api/goals` | Required | Create a goal |
@@ -118,7 +121,7 @@ All endpoints require a valid JWT Bearer token by default (fallback `[Authorize]
 | `GET` | `/api/badges` | Required | List all milestone badges with earned status |
 | `GET` | `/api/badges/me?habitId=` | Required | List badges earned by the current user (optionally filtered by habit) |
 
-*Upcoming modules: Users (`/api/users/me`), Friends & Shared Permissions.*
+*Upcoming modules: Friends & Shared Permissions.*
 
 ---
 
@@ -133,7 +136,8 @@ bloom/
 │   ├── DTOs/             # Goal & Category DTOs
 │   ├── Features/
 │   │   ├── Auth/         # AuthController, AuthService, JwtTokenService, Dtos/, Validators/
-│   │   └── Streaks/      # StreaksController, StreakService, StreakCalculator, Dtos/
+│   │   ├── Streaks/      # StreaksController, StreakService, StreakCalculator, Dtos/
+│   │   └── Users/        # UsersController, UserService, Dtos/, Validators/
 │   ├── CheckInsController.cs / CheckInService.cs / CheckInDtos.cs
 │   ├── Migrations/       # EF Core migrations (managed by Dev 1)
 │   └── Program.cs

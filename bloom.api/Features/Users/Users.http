@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:5212
+@token = REPLACE_WITH_JWT
+
+### Get current user profile
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}
+
+### Update current user's display name
+PUT {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Updated Name"
+}
+
+### Delete current user's account (cascades friendships, badges, check-ins, goals, and habits)
+DELETE {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}

@@ -83,6 +83,20 @@ export const api = {
     localStorage.setItem(USER_KEY, JSON.stringify(result.user));
     return result.user;
   },
+  async me() {
+    const profile = await request('/api/users/me');
+    localStorage.setItem(USER_KEY, JSON.stringify(profile));
+    return profile;
+  },
+  async updateMe(name) {
+    const profile = await request('/api/users/me', { method: 'PUT', body: JSON.stringify({ name }) });
+    localStorage.setItem(USER_KEY, JSON.stringify(profile));
+    return profile;
+  },
+  async deleteMe() {
+    await request('/api/users/me', { method: 'DELETE' });
+    signOut();
+  },
   goals: (sortBy = 'date') => request(`/api/goals?sortBy=${encodeURIComponent(sortBy)}`),
   goal: (id) => request(`/api/goals/${id}`),
   createGoal: (data) => request('/api/goals', { method: 'POST', body: JSON.stringify(data) }),
