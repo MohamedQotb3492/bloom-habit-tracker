@@ -120,8 +120,13 @@ All endpoints require a valid JWT Bearer token by default (fallback `[Authorize]
 | `GET` | `/api/streaks/summary` | Required | Get overall streak summary across the current user's habits |
 | `GET` | `/api/badges` | Required | List all milestone badges with earned status |
 | `GET` | `/api/badges/me?habitId=` | Required | List badges earned by the current user (optionally filtered by habit) |
-
-*Upcoming modules: Friends & Shared Permissions.*
+| `POST` | `/api/friends/requests` | Required | Send a friend request by username |
+| `POST` | `/api/friends/requests/{id}/accept` | Required | Accept a pending friend request |
+| `POST` | `/api/friends/requests/{id}/decline` | Required | Decline a pending friend request |
+| `GET` | `/api/friends` | Required | List accepted friends |
+| `GET` | `/api/friends/requests/pending` | Required | List incoming and outgoing pending friend requests |
+| `DELETE` | `/api/friends/{id}` | Required | Unfriend or cancel an outgoing pending request |
+| `GET` | `/api/friends/{friendId}/goals?sortBy=date\|priority` | Required | List a friend's visible (`View` & `Shared`) goals |
 
 ---
 
@@ -130,12 +135,13 @@ All endpoints require a valid JWT Bearer token by default (fallback `[Authorize]
 ```text
 bloom/
 ├── bloom.api/
-│   ├── Common/           # ICurrentUser, CurrentUser, GlobalExceptionHandler
-│   ├── Controllers/      # GoalsController, CategoriesController
+│   ├── Common/           # ICurrentUser, CurrentUser, IPermissionService, GlobalExceptionHandler
+│   ├── Controllers/      # GoalsController, CategoriesController, HabitsController
 │   ├── Data/             # AppDbContext, DevSeeder, Entities/
-│   ├── DTOs/             # Goal & Category DTOs
+│   ├── DTOs/             # Goal, Category & Habit DTOs
 │   ├── Features/
 │   │   ├── Auth/         # AuthController, AuthService, JwtTokenService, Dtos/, Validators/
+│   │   ├── Friends/      # FriendsController, FriendService, PermissionService, Dtos/, Validators/
 │   │   ├── Streaks/      # StreaksController, StreakService, StreakCalculator, Dtos/
 │   │   └── Users/        # UsersController, UserService, Dtos/, Validators/
 │   ├── CheckInsController.cs / CheckInService.cs / CheckInDtos.cs

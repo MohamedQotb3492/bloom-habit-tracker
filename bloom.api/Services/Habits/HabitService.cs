@@ -10,11 +10,13 @@ public class HabitService : IHabitService
 {
     private readonly AppDbContext _context;
     private readonly ICurrentUser _currentUser;
+    private readonly IPermissionService _permissions;
 
-    public HabitService(AppDbContext context, ICurrentUser currentUser)
+    public HabitService(AppDbContext context, ICurrentUser currentUser, IPermissionService permissions)
     {
         _context = context;
         _currentUser = currentUser;
+        _permissions = permissions;
     }
 
     public async Task<HabitServiceResult<HabitResponseDto>> GetByIdAsync(
@@ -23,10 +25,13 @@ public class HabitService : IHabitService
     {
         var userId = _currentUser.UserId;
 
-        // TODO (Dev 6 integration): check VIEW permission on the goal (for shared/view-only friend goals).
+        // Owner, or a friend when the goal is View or Shared. Hidden habits return 404.
+        if (!await _permissions.CanViewHabitAsync(userId, id, cancellationToken))
+            return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
+
         var habit = await _context.Habits
             .AsNoTracking()
-            .FirstOrDefaultAsync(h => h.Id == id && h.Goal.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(h => h.Id == id, cancellationToken);
 
         if (habit is null)
             return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
@@ -42,9 +47,8 @@ public class HabitService : IHabitService
     {
         var userId = _currentUser.UserId;
 
-        // TODO (Dev 6 integration): check VIEW permission on the goal (for shared/view-only friend goals).
-        var goalExists = await GoalOwnedExistsAsync(goalId, userId, cancellationToken);
-        if (!goalExists)
+        // Owner, or a friend when the goal is View or Shared. Hidden goals return 404.
+        if (!await _permissions.CanViewGoalAsync(userId, goalId, cancellationToken))
             return HabitServiceResult<List<HabitResponseDto>>.NotFound($"Goal with id {goalId} was not found.");
 
         var query = _context.Habits
@@ -71,9 +75,8 @@ public class HabitService : IHabitService
         var userId = _currentUser.UserId;
         var goalId = dto.GoalId!.Value;
 
-        // TODO (Dev 6 integration): check EDIT permission on the goal.
-        var goalExists = await GoalOwnedExistsAsync(goalId, userId, cancellationToken);
-        if (!goalExists)
+        // Owner, or a friend when the goal is Shared.
+        if (!await _permissions.CanEditGoalAsync(userId, goalId, cancellationToken))
             return HabitServiceResult<HabitResponseDto>.NotFound($"Goal with id {goalId} was not found.");
 
         if (dto.CategoryId.HasValue && !await CategoryExistsAsync(dto.CategoryId.Value, cancellationToken))
@@ -105,9 +108,12 @@ public class HabitService : IHabitService
     {
         var userId = _currentUser.UserId;
 
-        // TODO (Dev 6 integration): check EDIT permission on the goal.
+        // Owner, or a friend when the habit's goal is Shared.
+        if (!await _permissions.CanEditHabitAsync(userId, id, cancellationToken))
+            return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
+
         var habit = await _context.Habits
-            .FirstOrDefaultAsync(h => h.Id == id && h.Goal.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(h => h.Id == id, cancellationToken);
 
         if (habit is null)
             return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
@@ -135,9 +141,13 @@ public class HabitService : IHabitService
     {
         var userId = _currentUser.UserId;
 
-        // TODO (Dev 6 integration): check EDIT permission on the current goal.
+        // Must be able to edit the current goal...
+        if (!await _permissions.CanEditHabitAsync(userId, id, cancellationToken))
+            return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
+
         var habit = await _context.Habits
-            .FirstOrDefaultAsync(h => h.Id == id && h.Goal.UserId == userId, cancellationToken);
+            .Include(h => h.Goal)
+            .FirstOrDefaultAsync(h => h.Id == id, cancellationToken);
 
         if (habit is null)
             return HabitServiceResult<HabitResponseDto>.NotFound($"Habit with id {id} was not found.");
@@ -145,10 +155,19 @@ public class HabitService : IHabitService
         if (habit.GoalId == goalId)
             return HabitServiceResult<HabitResponseDto>.BadRequest($"Habit {id} is already in goal {goalId}.");
 
-        // TODO (Dev 6 integration): check EDIT permission on the target goal.
-        var targetGoalExists = await GoalOwnedExistsAsync(goalId, userId, cancellationToken);
-        if (!targetGoalExists)
+        // ...and the target goal.
+        if (!await _permissions.CanEditGoalAsync(userId, goalId, cancellationToken))
             return HabitServiceResult<HabitResponseDto>.NotFound($"Goal with id {goalId} was not found.");
+
+        // Stop a friend from moving the owner's habit into a goal owned by someone else (e.g. their own).
+        var targetOwnerId = await _context.Goals
+            .AsNoTracking()
+            .Where(g => g.Id == goalId)
+            .Select(g => g.UserId)
+            .FirstAsync(cancellationToken);
+
+        if (targetOwnerId != habit.Goal.UserId)
+            return HabitServiceResult<HabitResponseDto>.BadRequest("Habits can only be moved between goals that have the same owner.");
 
         habit.GoalId = goalId;
         await _context.SaveChangesAsync(cancellationToken);
@@ -164,10 +183,13 @@ public class HabitService : IHabitService
     {
         var userId = _currentUser.UserId;
 
-        // TODO (Dev 6 integration): check EDIT permission on the goal.
+        // Owner, or a friend when the goal is Shared.
+        if (!await _permissions.CanEditGoalAsync(userId, goalId, cancellationToken))
+            return HabitServiceResult.NotFound($"Habit with id {habitId} was not found in goal {goalId}.");
+
         var habit = await _context.Habits
             .FirstOrDefaultAsync(
-                h => h.Id == habitId && h.GoalId == goalId && h.Goal.UserId == userId,
+                h => h.Id == habitId && h.GoalId == goalId,
                 cancellationToken);
 
         if (habit is null)
@@ -184,9 +206,12 @@ public class HabitService : IHabitService
     {
         var userId = _currentUser.UserId;
 
-        // TODO (Dev 6 integration): check EDIT permission on the goal.
+        // Owner, or a friend when the habit's goal is Shared.
+        if (!await _permissions.CanEditHabitAsync(userId, id, cancellationToken))
+            return HabitServiceResult.NotFound($"Habit with id {id} was not found.");
+
         var habit = await _context.Habits
-            .FirstOrDefaultAsync(h => h.Id == id && h.Goal.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(h => h.Id == id, cancellationToken);
 
         if (habit is null)
             return HabitServiceResult.NotFound($"Habit with id {id} was not found.");
@@ -194,11 +219,6 @@ public class HabitService : IHabitService
         await DeleteHabitWithBadgesAsync(habit, cancellationToken);
         return HabitServiceResult.Success();
     }
-
-    private Task<bool> GoalOwnedExistsAsync(int goalId, int userId, CancellationToken cancellationToken) =>
-        _context.Goals
-            .AsNoTracking()
-            .AnyAsync(g => g.Id == goalId && g.UserId == userId, cancellationToken);
 
     private Task<bool> CategoryExistsAsync(int categoryId, CancellationToken cancellationToken) =>
         _context.Categories

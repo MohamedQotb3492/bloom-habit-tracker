@@ -18,7 +18,10 @@ public interface IStreakService
     Task<StreakResult<List<UserBadgeDto>>> GetMyBadgesAsync(int? habitId = null, CancellationToken ct = default);
 }
 
-public class StreakService(AppDbContext db, ICurrentUser currentUser) : IStreakService
+public class StreakService(
+    AppDbContext db,
+    ICurrentUser currentUser,
+    IPermissionService permissions) : IStreakService
 {
     private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -159,14 +162,17 @@ public class StreakService(AppDbContext db, ICurrentUser currentUser) : IStreakS
     {
         var userId = currentUser.UserId;
 
-        // TODO(Dev 6): also allow friends who have VIEW permission on the habit's goal.
+        if (!await permissions.CanViewHabitAsync(userId, habitId, ct))
+            return Fail<HabitStreakDto>(StatusCodes.Status404NotFound, "Habit not found.");
+
         var habit = await db.Habits
             .AsNoTracking()
-            .Where(h => h.Id == habitId && h.Goal.UserId == userId)
+            .Where(h => h.Id == habitId)
             .Select(h => new
             {
                 h.Id,
                 h.Title,
+                OwnerUserId = h.Goal.UserId,
                 h.CurrentStreak,
                 h.LongestStreak,
                 h.LastCheckInDate
@@ -189,7 +195,7 @@ public class StreakService(AppDbContext db, ICurrentUser currentUser) : IStreakS
 
         var earnedBadges = await db.UserBadges
             .AsNoTracking()
-            .Where(ub => ub.HabitId == habitId && ub.UserId == userId)
+            .Where(ub => ub.HabitId == habitId && ub.UserId == habit.OwnerUserId)
             .OrderBy(ub => ub.Badge.RequiredStreak)
             .Select(ub => new UserBadgeDto
             {

@@ -189,3 +189,19 @@
 .check-circle{padding:0;color:#fff}
 .check-circle.checked{background:#995f79;border-color:#995f79;color:#fff}
 .check-circle svg{width:15px;height:15px;display:block;stroke:#fff}
+.sent-chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sent-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:11px;color:var(--ink)}
+.sent-chip button{border:0;background:transparent;color:var(--pink-dark);cursor:pointer;padding:0;font-size:13px;line-height:1}
+.shared-habit-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0e6ea;font-size:12px}
+.shared-habit-row:last-child{border-bottom:0}
+.shared-habit-row .check-circle{width:24px;height:24px}
+.shared-habit-row .check-circle svg{width:12px;height:12px}
+.shared-habit-info{flex:1;min-width:0;display:grid;gap:2px}
+.shared-habit-info b{font-weight:600;font-size:13px}
+.shared-editor-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px}
+.shared-editor-box label{display:grid;gap:5px;font-size:11px;font-weight:600}
+.shared-editor-box input,.shared-editor-box select,.shared-editor-box textarea{width:100%;border:1px solid #c7ccda;border-radius:8px;background:#fcf9fa;padding:8px 10px;font-size:12px;font-weight:400;color:var(--ink)}
+.shared-inline-row{display:flex;gap:8px;align-items:center}
+.shared-inline-row>*{flex:1;min-width:0}
+.nav-badge{margin-left:auto;background:var(--pink);color:var(--ink);border-radius:99px;padding:2px 7px;font-size:10px;font-weight:700}
+.nav-item.active .nav-badge{background:var(--ink);color:#fff}

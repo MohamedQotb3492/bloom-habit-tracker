@@ -39,6 +39,17 @@ const sampleCategories = [
   { id: 'demo-finance', name: 'Finance' },
 ];
 
+const sampleFriends = [
+  { friendshipId: 'demo-f1', id: 'demo-u1', name: 'Maya Samir', username: 'maya.s', visibleGoals: 3, since: '2026-11-18T00:00:00Z' },
+  { friendshipId: 'demo-f2', id: 'demo-u2', name: 'Karim Fahy', username: 'karim.f', visibleGoals: 2, since: '2026-11-20T00:00:00Z' },
+  { friendshipId: 'demo-f3', id: 'demo-u3', name: 'Dina Mostafa', username: 'dina_m', visibleGoals: 1, since: '2026-11-25T00:00:00Z' },
+];
+
+const sampleIncomingRequests = [
+  { id: 'demo-r1', requester: { id: 'demo-u4', name: 'Noor Hassan', username: 'noor.h' }, createdAt: '2026-12-01T00:00:00Z' },
+  { id: 'demo-r2', requester: { id: 'demo-u5', name: 'Yusuf Adel', username: 'yusuf_a' }, createdAt: '2026-12-03T00:00:00Z' },
+];
+
 const sampleHabits = [
   { id: 'walk', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Morning walk', description: '20 minutes outside', type: 'Completed', unit: null, targetCount: null, priority: 'High', startDate: '2026-11-17', isActive: true, checkedInToday: true, todayAmount: null, todayNote: null, checkedInYesterday: true, yesterdayAmount: null, yesterdayNote: null, currentStreak: 12, longestStreak: 12, lastCheckInDate: utcTodayIso() },
   { id: 'water', goalId: 'demo-1', goalTitle: 'Body & Energy', categoryId: 'demo-health', categoryName: 'Health', title: 'Drink water', description: '', type: 'Amount', unit: 'glasses', targetCount: 8, priority: 'Medium', startDate: '2026-11-17', isActive: true, checkedInToday: true, todayAmount: 6, todayNote: null, checkedInYesterday: true, yesterdayAmount: 8, yesterdayNote: null, currentStreak: 9, longestStreak: 14, lastCheckInDate: utcTodayIso() },
@@ -187,16 +198,9 @@ export default function App() {
   const [badgeCatalog, setBadgeCatalog] = useState([]);
   const [myBadges, setMyBadges] = useState([]);
 
-  const [friends, setFriends] = useState(() => readLocal().friends || [
-    { name: 'Maya Samir', handle: 'maya.s', visibleGoals: 3 },
-    { name: 'Karim Fahy', handle: 'karim.f', visibleGoals: 2 },
-    { name: 'Dina Mostafa', handle: 'dina_m', visibleGoals: 1 },
-  ]);
-  const [sentRequests, setSentRequests] = useState(() => readLocal().sentRequests || []);
-  const [friendRequests, setFriendRequests] = useState(() => readLocal().friendRequests || [
-    { name: 'Noor Hassan', handle: 'noor.h' },
-    { name: 'Yusuf Adel', handle: 'yusuf_a' },
-  ]);
+  const [friends, setFriends] = useState(() => (localStorage.getItem('bloom-demo') === 'true' ? (readLocal().demoFriends || sampleFriends) : []));
+  const [sentRequests, setSentRequests] = useState(() => (localStorage.getItem('bloom-demo') === 'true' ? (readLocal().demoSentRequests || []) : []));
+  const [friendRequests, setFriendRequests] = useState(() => (localStorage.getItem('bloom-demo') === 'true' ? (readLocal().demoFriendRequests || sampleIncomingRequests) : []));
 
   const [selectedGoalId, setSelectedGoalId] = useState(null);
   const [selectedHabitId, setSelectedHabitId] = useState(null);
@@ -218,13 +222,15 @@ export default function App() {
     if (!getToken()) return;
     setLoadingData(true);
     try {
-      const [meData, goalsData, categoriesData, summaryData, catalogData, earnedData] = await Promise.all([
+      const [meData, goalsData, categoriesData, summaryData, catalogData, earnedData, friendsData, pendingData] = await Promise.all([
         api.me().catch(() => null),
         api.goals(),
         api.categories().catch(() => []),
         api.streaksSummary().catch(() => null),
         api.badges().catch(() => []),
         api.myBadges().catch(() => []),
+        api.friends().catch(() => []),
+        api.pendingFriendRequests().catch(() => ({ incoming: [], outgoing: [] })),
       ]);
 
       const habitGroups = await Promise.all(
@@ -256,6 +262,15 @@ export default function App() {
       setStreakSummary(summaryData);
       setBadgeCatalog(catalogData);
       setMyBadges(earnedData);
+      setFriends((friendsData || []).map((f) => ({
+        friendshipId: f.friendshipId,
+        id: f.friend.id,
+        name: f.friend.name,
+        username: f.friend.username,
+        since: f.since,
+      })));
+      setFriendRequests(pendingData?.incoming || []);
+      setSentRequests(pendingData?.outgoing || []);
       setError('');
     } catch (e) {
       if (e.status !== 401) setError(`Could not load your data: ${e.message}`);
@@ -274,6 +289,9 @@ export default function App() {
     setStreakSummary(null);
     setBadgeCatalog([]);
     setMyBadges([]);
+    setFriends([]);
+    setFriendRequests([]);
+    setSentRequests([]);
     setPage('login');
     setNotice('');
     setError('Your session expired. Please sign in again.');
@@ -287,7 +305,14 @@ export default function App() {
 
   useEffect(() => {
     if (demoMode) {
-      persistLocal({ demoName, demoGoals: goals, demoHabits: habits, friends, friendRequests, sentRequests });
+      persistLocal({
+        demoName,
+        demoGoals: goals,
+        demoHabits: habits,
+        demoFriends: friends,
+        demoFriendRequests: friendRequests,
+        demoSentRequests: sentRequests,
+      });
     }
   }, [demoMode, demoName, goals, habits, friends, friendRequests, sentRequests, persistLocal]);
 
@@ -326,6 +351,10 @@ export default function App() {
     setStreakSummary(null);
     setBadgeCatalog([]);
     setMyBadges([]);
+    setFriends([]);
+    setFriendRequests([]);
+    setSentRequests([]);
+    setSelectedFriend(null);
     setSelectedGoalId(null);
     setSelectedHabitId(null);
     setPage('login');
@@ -341,6 +370,9 @@ export default function App() {
     setGoals(previewGoals);
     setCategories(sampleCategories);
     setHabits(previewHabits);
+    setFriends(readLocal().demoFriends || sampleFriends);
+    setFriendRequests(readLocal().demoFriendRequests || sampleIncomingRequests);
+    setSentRequests(readLocal().demoSentRequests || []);
     setStreakSummary(null);
     setBadgeCatalog([]);
     setMyBadges([]);
@@ -819,6 +851,90 @@ export default function App() {
     }
   }
 
+  async function sendFriendRequest(rawUsername) {
+    const cleaned = (rawUsername || '').trim().replace(/^@+/, '');
+    if (!cleaned) {
+      setError('Enter a username to send a friend request.');
+      return false;
+    }
+    setError('');
+    setNotice('');
+    if (demoMode) {
+      const normalized = cleaned.toLowerCase();
+      setSentRequests((items) => [
+        ...items,
+        { id: `demo-out-${crypto.randomUUID()}`, receiver: { id: crypto.randomUUID(), name: cleaned, username: normalized }, createdAt: new Date().toISOString() },
+      ]);
+      setNotice(`Sent friend request to @${normalized} (preview mode).`);
+      return true;
+    }
+    try {
+      const created = await api.sendFriendRequest(cleaned);
+      setNotice(`Sent friend request to @${created.receiver.username}.`);
+      await loadAppData();
+      return true;
+    } catch (e) {
+      if (e.status !== 401) setError(e.message);
+      return false;
+    }
+  }
+
+  async function acceptFriendRequest(req) {
+    setError('');
+    setNotice('');
+    if (demoMode) {
+      setFriends((items) => [
+        { friendshipId: req.id, id: req.requester.id, name: req.requester.name, username: req.requester.username, visibleGoals: 2, since: new Date().toISOString() },
+        ...items,
+      ]);
+      setFriendRequests((items) => items.filter((r) => r.id !== req.id));
+      setNotice(`You and ${req.requester.name} are now friends!`);
+      return;
+    }
+    try {
+      await api.acceptFriendRequest(req.id);
+      setNotice(`You and ${req.requester.name} are now friends!`);
+      await loadAppData();
+    } catch (e) {
+      if (e.status !== 401) setError(e.message);
+    }
+  }
+
+  async function declineFriendRequest(req) {
+    setError('');
+    setNotice('');
+    if (demoMode) {
+      setFriendRequests((items) => items.filter((r) => r.id !== req.id));
+      setNotice(`Declined request from @${req.requester.username}.`);
+      return;
+    }
+    try {
+      await api.declineFriendRequest(req.id);
+      setNotice(`Declined request from @${req.requester.username}.`);
+      await loadAppData();
+    } catch (e) {
+      if (e.status !== 401) setError(e.message);
+    }
+  }
+
+  async function cancelOrRemoveFriendship(friendshipId, label) {
+    setError('');
+    setNotice('');
+    if (demoMode) {
+      setSentRequests((items) => items.filter((r) => r.id !== friendshipId));
+      setFriends((items) => items.filter((f) => f.friendshipId !== friendshipId));
+      setNotice(label);
+      return;
+    }
+    try {
+      await api.removeFriendship(friendshipId);
+      setNotice(label);
+      await loadAppData();
+    } catch (e) {
+      if (e.status !== 401) setError(e.message);
+    }
+  }
+
   if (!getToken() && !demoMode) {
     return (
       <AuthPage
@@ -845,11 +961,14 @@ export default function App() {
         <nav className="nav-list" aria-label="Main navigation">
           {NAV.map(([key, label]) => (
             <button
-              className={`nav-item ${page === key || (key === 'goals' && (page === 'goal-form' || page === 'goal-detail')) || (key === 'habits' && (page === 'habit-form' || page === 'habit-detail')) ? 'active' : ''}`}
+              className={`nav-item ${page === key || (key === 'goals' && (page === 'goal-form' || page === 'goal-detail')) || (key === 'habits' && (page === 'habit-form' || page === 'habit-detail')) || (key === 'friends' && page === 'friend-profile') ? 'active' : ''}`}
               key={key}
               onClick={() => { setError(''); setNotice(''); setPage(key); }}
             >
               <Icon name={label} /><span>{label}</span>
+              {key === 'friends' && friendRequests.length > 0 && (
+                <span className="nav-badge">{friendRequests.length}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -995,25 +1114,33 @@ export default function App() {
 
         {page === 'friends' && (
           <FriendsPage
-            demoMode={demoMode}
             friends={friends}
             requests={friendRequests}
             sentRequests={sentRequests}
-            onAdd={(name) => {
-              const handle = name.trim().replace(/^@/, '');
-              if (handle) setSentRequests((items) => [...items, { name: handle, handle: handle.toLowerCase().replace(/\s+/g, '.') }]);
+            loading={loadingData}
+            onSendRequest={sendFriendRequest}
+            onAccept={acceptFriendRequest}
+            onDecline={declineFriendRequest}
+            onCancelSent={(req) => cancelOrRemoveFriendship(req.id, `Cancelled request to @${req.receiver.username}.`)}
+            onRemoveFriend={(friend) => {
+              if (window.confirm(`Remove @${friend.username} from your friends?`)) {
+                cancelOrRemoveFriendship(friend.friendshipId, `Removed @${friend.username} from your friends.`);
+              }
             }}
-            onAccept={(request) => {
-              setFriends((items) => [...items, request]);
-              setFriendRequests((items) => items.filter((item) => item.handle !== request.handle));
-            }}
-            onDecline={(request) => setFriendRequests((items) => items.filter((item) => item.handle !== request.handle))}
             onView={(friend) => { setSelectedFriend(friend); setPage('friend-profile'); }}
           />
         )}
 
         {page === 'friend-profile' && selectedFriend && (
-          <FriendGoalsPage friend={selectedFriend} onBack={() => setPage('friends')} />
+          <FriendGoalsPage
+            key={selectedFriend.id}
+            friend={selectedFriend}
+            demoMode={demoMode}
+            categories={categories}
+            onBack={() => setPage('friends')}
+            onError={setError}
+            onNotice={setNotice}
+          />
         )}
 
         {page === 'badges' && (
@@ -2206,107 +2333,564 @@ function HabitDetail({ habit, demoMode, refreshKey, onBack, onEdit, onDelete, on
   );
 }
 
-function FriendsPage({ demoMode, friends, requests, sentRequests, onAdd, onAccept, onDecline, onView }) {
-  const [name, setName] = useState('');
-  const [notice, setNotice] = useState('');
-  function add(e) {
+function FriendsPage({ friends, requests, sentRequests, loading, onSendRequest, onAccept, onDecline, onCancelSent, onRemoveFriend, onView }) {
+  const [usernameInput, setUsernameInput] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
     e.preventDefault();
-    if (demoMode) {
-      onAdd(name);
-      setNotice('Request saved in preview mode.');
-    } else {
-      setNotice('Friends API endpoints are not implemented on the backend yet.');
+    setBusy(true);
+    try {
+      const ok = await onSendRequest(usernameInput);
+      if (ok) setUsernameInput('');
+    } finally {
+      setBusy(false);
     }
-    setName('');
   }
+
   return (
     <div className="page-wrap">
       <PageHead eyebrow="Your circle" title="Friends" />
-      {!demoMode && (
-        <div className="alert" role="status" style={{ background: '#f2e8ee', borderColor: '#d9bfc9', color: '#5c3b4c' }}>
-          <span>Friends & shared permissions (Dev 6) are not built on the backend yet. This screen is a preview layout.</span>
-        </div>
-      )}
-      <form className="friend-request-form" onSubmit={add}>
+      <form className="friend-request-form" onSubmit={submit}>
         <label htmlFor="friend-name">Add a friend by username</label>
         <div>
-          <input id="friend-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="@username" required />
-          <button className="button button-pink">Send request</button>
+          <input
+            id="friend-name"
+            maxLength="51"
+            value={usernameInput}
+            onChange={(e) => setUsernameInput(e.target.value)}
+            placeholder="@username"
+            required
+          />
+          <button className="button button-pink" disabled={busy}>
+            {busy ? 'Sending…' : 'Send request'}
+          </button>
         </div>
-        {notice && <small role="status">{notice}</small>}
       </form>
-      {demoMode && (
-        <div className="friend-columns">
-          <section className="card friends-list-card">
-            <h2>Requests <small>· {requests.length}</small></h2>
-            {requests.length ? requests.map((friend) => (
-              <div className="friend-line" key={friend.handle}>
-                <span className="avatar">{friend.name.split(' ').map((word) => word[0]).join('').slice(0, 2)}</span>
-                <div className="friend-name"><b>{friend.name}</b><small>@{friend.handle}</small></div>
+
+      <div className="friend-columns">
+        <section className="card friends-list-card">
+          <h2>Requests <small>· {requests.length}</small></h2>
+          {requests.length ? requests.map((req) => {
+            const requester = req.requester || { name: req.name || 'User', username: req.handle || 'user' };
+            const initials = requester.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            return (
+              <div className="friend-line" key={req.id || requester.username}>
+                <span className="avatar">{initials}</span>
+                <div className="friend-name">
+                  <b>{requester.name}</b>
+                  <small>@{requester.username}</small>
+                </div>
                 <div className="friend-row-actions">
-                  <button className="button button-primary" onClick={() => onAccept(friend)}>Accept</button>
-                  <button className="button button-outline" onClick={() => onDecline(friend)}>Decline</button>
+                  <button className="button button-primary" onClick={() => onAccept(req)}>Accept</button>
+                  <button className="button button-outline" onClick={() => onDecline(req)}>Decline</button>
                 </div>
               </div>
-            )) : <p className="muted small">No pending requests.</p>}
-            <div className="sent-request">
-              <b>Sent requests:</b> {sentRequests.length ? sentRequests.map((friend) => `@${friend.handle}`).join(', ') : 'none'} · waiting for a reply
-            </div>
-          </section>
-          <section className="card friends-list-card">
-            <h2>Friends <small>· {friends.length}</small></h2>
-            {friends.map((friend) => (
-              <div className="friend-line" key={friend.handle}>
-                <span className="avatar">{friend.name.split(' ').map((word) => word[0]).join('').slice(0, 2)}</span>
-                <div className="friend-name"><b>{friend.name}</b><small>@{friend.handle}</small></div>
-                <span className="muted small">{friend.visibleGoals || 1} goals visible</span>
-                <button className="button button-outline" onClick={() => onView(friend)}>View goals</button>
+            );
+          }) : (
+            <p className="muted small">{loading ? 'Checking requests…' : 'No incoming friend requests.'}</p>
+          )}
+
+          <div className="sent-request">
+            <b>Sent requests ({sentRequests.length}):</b>
+            {sentRequests.length ? (
+              <div className="sent-chip-list">
+                {sentRequests.map((req) => {
+                  const receiver = req.receiver || { username: req.handle || 'user' };
+                  return (
+                    <span className="sent-chip" key={req.id || receiver.username}>
+                      @{receiver.username}
+                      <button
+                        type="button"
+                        onClick={() => onCancelSent(req)}
+                        title={`Cancel request to @${receiver.username}`}
+                        aria-label={`Cancel request to @${receiver.username}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
-            ))}
-          </section>
+            ) : (
+              <span> none pending</span>
+            )}
+          </div>
+        </section>
+
+        <section className="card friends-list-card">
+          <h2>Friends <small>· {friends.length}</small></h2>
+          {friends.length ? friends.map((friend) => {
+            const uname = friend.username || friend.handle || 'user';
+            const initials = friend.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            return (
+              <div className="friend-line" key={friend.friendshipId || uname}>
+                <span className="avatar">{initials}</span>
+                <div className="friend-name">
+                  <b>{friend.name}</b>
+                  <small>
+                    @{uname}
+                    {friend.since ? ` · since ${formatShortDate(friend.since)}` : ''}
+                  </small>
+                </div>
+                <div className="friend-row-actions">
+                  <button className="button button-outline" onClick={() => onView(friend)}>View goals</button>
+                  <button className="button button-danger-outline" onClick={() => onRemoveFriend(friend)}>Remove</button>
+                </div>
+              </div>
+            );
+          }) : (
+            <p className="muted small">{loading ? 'Loading friends…' : 'No friends yet — add a friend by @username above.'}</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const demoFriendGoals = [
+  {
+    id: 'fg-1',
+    title: 'Trail Season',
+    description: 'Building endurance outdoors together.',
+    priority: 'High',
+    visibility: 'Shared',
+    habits: [
+      { id: 'fh-1', title: 'Run 5 km', type: 'Completed', priority: 'High', currentStreak: 6, checkedInToday: true, isActive: true },
+      { id: 'fh-2', title: 'Stretch', type: 'Completed', priority: 'Medium', currentStreak: 14, checkedInToday: true, isActive: true },
+      { id: 'fh-3', title: 'Drink water', type: 'Amount', unit: 'glasses', targetCount: 8, priority: 'Medium', currentStreak: 3, checkedInToday: false, isActive: true },
+    ],
+  },
+  {
+    id: 'fg-2',
+    title: 'Reading Nook',
+    description: 'Quiet evening reading habit.',
+    priority: 'Medium',
+    visibility: 'View',
+    habits: [
+      { id: 'fh-4', title: 'Read 20 pages', type: 'Amount', unit: 'pages', targetCount: 20, currentStreak: 9, checkedInToday: true, todayAmount: 20, isActive: true },
+      { id: 'fh-5', title: 'Note one idea', type: 'Completed', currentStreak: 4, checkedInToday: false, isActive: true },
+    ],
+  },
+];
+
+function FriendGoalsPage({ friend, demoMode, categories, onBack, onError, onNotice }) {
+  const [sortBy, setSortBy] = useState('date');
+  const [goals, setGoals] = useState(() => (demoMode ? demoFriendGoals : []));
+  const [loading, setLoading] = useState(!demoMode);
+  const [openEditorGoalId, setOpenEditorGoalId] = useState(null);
+  const [busyKey, setBusyKey] = useState(null);
+  const [draftAmounts, setDraftAmounts] = useState({});
+
+  const uname = friend.username || friend.handle || 'friend';
+  const initials = friend.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+  const loadFriendGoals = useCallback(async () => {
+    if (demoMode) return;
+    setLoading(true);
+    try {
+      const goalsData = await api.friendGoals(friend.id, sortBy);
+      const habitLists = await Promise.all(
+        goalsData.map((g) => api.habitsByGoal(g.id).catch(() => [])),
+      );
+      const categoriesById = Object.fromEntries((categories || []).map((c) => [c.id, c]));
+      const enriched = goalsData.map((g, idx) => ({
+        ...g,
+        habits: (habitLists[idx] || []).map((h) => ({
+          ...h,
+          categoryName: h.categoryId ? (categoriesById[h.categoryId]?.name || '') : '',
+          checkedInToday: Boolean(h.checkedInToday),
+        })),
+      }));
+      setGoals(enriched);
+    } catch (e) {
+      if (e.status !== 401) onError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [demoMode, friend.id, sortBy, categories, onError]);
+
+  useEffect(() => {
+    loadFriendGoals();
+  }, [loadFriendGoals]);
+
+  async function toggleSharedHabit(goal, habit) {
+    if (goal.visibility !== 'Shared' || busyKey) return;
+    const key = `h:${habit.id}`;
+    onError('');
+    onNotice('');
+
+    if (demoMode) {
+      setGoals((items) => items.map((g) => (
+        g.id !== goal.id
+          ? g
+          : {
+            ...g,
+            habits: g.habits.map((h) => (
+              h.id !== habit.id
+                ? h
+                : {
+                  ...h,
+                  checkedInToday: !h.checkedInToday,
+                  todayAmount: !h.checkedInToday && h.type === 'Amount' ? Number(draftAmounts[h.id] || h.targetCount || 1) : null,
+                  currentStreak: !h.checkedInToday ? (h.currentStreak || 0) + 1 : Math.max(0, (h.currentStreak || 1) - 1),
+                }
+            )),
+          }
+      )));
+      return;
+    }
+
+    setBusyKey(key);
+    try {
+      if (habit.checkedInToday) {
+        await api.undoCheckInToday(habit.id);
+        onNotice(`Undid today's check-in on "${habit.title}".`);
+      } else if (habit.type === 'Amount') {
+        const typed = draftAmounts[habit.id];
+        const hasTyped = typed !== undefined && String(typed).trim() !== '';
+        if (hasTyped) {
+          const num = Number(typed);
+          if (!Number.isFinite(num) || num <= 0) {
+            onError(`Enter a positive amount (${habit.unit || 'units'}).`);
+            return;
+          }
+          await api.checkInToday(habit.id, { amount: num });
+        } else if (habit.targetCount > 0) {
+          await api.checkInToday(habit.id, {});
+        } else {
+          onError(`Enter an amount (${habit.unit || 'units'}) to log "${habit.title}".`);
+          return;
+        }
+        onNotice(`Logged "${habit.title}" on ${friend.name}'s shared goal!`);
+      } else {
+        await api.checkInToday(habit.id, {});
+        onNotice(`Checked in "${habit.title}" on ${friend.name}'s shared goal!`);
+      }
+      await loadFriendGoals();
+    } catch (e) {
+      if (e.status !== 401) onError(e.message);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function saveSharedGoalEdit(goal, formValues) {
+    onError('');
+    onNotice('');
+    if (demoMode) {
+      setGoals((items) => items.map((g) => (g.id === goal.id ? { ...g, ...formValues } : g)));
+      setOpenEditorGoalId(null);
+      onNotice(`Updated shared goal "${formValues.title}" (preview mode).`);
+      return;
+    }
+    setBusyKey(`g:${goal.id}`);
+    try {
+      await api.updateGoal(goal.id, {
+        title: formValues.title.trim(),
+        description: formValues.description?.trim() || null,
+        priority: formValues.priority,
+        visibility: goal.visibility,
+      });
+      setOpenEditorGoalId(null);
+      onNotice(`Updated shared goal "${formValues.title.trim()}".`);
+      await loadFriendGoals();
+    } catch (e) {
+      if (e.status !== 401) onError(e.message);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function addHabitToSharedGoal(goal, habitValues) {
+    onError('');
+    onNotice('');
+    const isAmount = habitValues.type === 'Amount';
+    if (demoMode) {
+      setGoals((items) => items.map((g) => (
+        g.id !== goal.id
+          ? g
+          : {
+            ...g,
+            habits: [
+              ...g.habits,
+              {
+                id: `fh-${crypto.randomUUID()}`,
+                title: habitValues.title.trim(),
+                type: habitValues.type,
+                unit: isAmount ? habitValues.unit.trim() : null,
+                targetCount: isAmount && habitValues.targetCount ? Number(habitValues.targetCount) : null,
+                priority: habitValues.priority,
+                currentStreak: 0,
+                checkedInToday: false,
+                isActive: true,
+              },
+            ],
+          }
+      )));
+      onNotice(`Added "${habitValues.title.trim()}" to "${goal.title}" (preview mode).`);
+      return true;
+    }
+    setBusyKey(`add:${goal.id}`);
+    try {
+      await api.createHabit({
+        goalId: goal.id,
+        title: habitValues.title.trim(),
+        type: habitValues.type,
+        priority: habitValues.priority,
+        unit: isAmount ? habitValues.unit.trim() : null,
+        targetCount: isAmount && habitValues.targetCount ? Number(habitValues.targetCount) : null,
+      });
+      onNotice(`Added habit "${habitValues.title.trim()}" to "${goal.title}".`);
+      await loadFriendGoals();
+      return true;
+    } catch (e) {
+      if (e.status !== 401) onError(e.message);
+      return false;
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function removeSharedHabit(goal, habit) {
+    if (!window.confirm(`Remove “${habit.title}” from “${goal.title}”?`)) return;
+    onError('');
+    onNotice('');
+    if (demoMode) {
+      setGoals((items) => items.map((g) => (
+        g.id === goal.id ? { ...g, habits: g.habits.filter((h) => h.id !== habit.id) } : g
+      )));
+      return;
+    }
+    setBusyKey(`del:${habit.id}`);
+    try {
+      await api.removeHabitFromGoal(goal.id, habit.id);
+      onNotice(`Removed "${habit.title}" from "${goal.title}".`);
+      await loadFriendGoals();
+    } catch (e) {
+      if (e.status !== 401) onError(e.message);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  return (
+    <div className="friend-goals-page">
+      <button className="back-link" onClick={onBack}>‹ &nbsp;Friends</button>
+      <header className="friend-profile-head" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <span className="avatar avatar-large">{initials}</span>
+          <div>
+            <h1>{friend.name}’s <em>goals</em></h1>
+            <p className="muted">@{uname} · private goals are hidden</p>
+          </div>
+        </div>
+        <div className="sort-control">
+          <span>Sort by</span>
+          <div className="segmented">
+            <button className={sortBy === 'date' ? 'selected' : ''} onClick={() => setSortBy('date')}>Date created</button>
+            <button className={sortBy === 'priority' ? 'selected' : ''} onClick={() => setSortBy('priority')}>Priority</button>
+          </div>
+        </div>
+      </header>
+
+      {loading ? (
+        <div className="loading">Loading {friend.name}’s visible goals…</div>
+      ) : goals.length === 0 ? (
+        <div className="card" style={{ padding: 32, textAlign: 'center' }}>
+          <p className="muted">{friend.name} doesn’t have any view-only or shared goals yet.</p>
+        </div>
+      ) : (
+        <div className="friend-goal-grid">
+          {goals.map((goal) => {
+            const isShared = goal.visibility === 'Shared';
+            const activeHabits = (goal.habits || []).filter((h) => h.isActive !== false);
+            const doneToday = activeHabits.filter((h) => h.checkedInToday).length;
+            const pct = activeHabits.length ? Math.round((doneToday / activeHabits.length) * 100) : 0;
+            const isEditing = openEditorGoalId === goal.id;
+
+            return (
+              <article className="card friend-goal-card" key={goal.id}>
+                <div className="goal-card-top">
+                  <span className={`priority priority-${(goal.priority || 'medium').toLowerCase()}`}>{goal.priority || 'Medium'}</span>
+                  <span className="category-tag">{isShared ? 'Shared · you can edit' : 'View only'}</span>
+                </div>
+                <h2>{goal.title}</h2>
+                {goal.description && <p className="muted small" style={{ margin: '-8px 0 10px' }}>{goal.description}</p>}
+
+                <div className="goal-progress-row">
+                  <span>Today’s check-ins</span>
+                  <b>{doneToday} of {activeHabits.length}</b>
+                </div>
+                <div className="progress-track"><i style={{ width: `${pct}%` }} /></div>
+
+                <div className="friend-goal-habits">
+                  {(goal.habits || []).length ? goal.habits.map((habit) => {
+                    const rowBusy = busyKey === `h:${habit.id}`;
+                    return (
+                      <div className="shared-habit-row" key={habit.id}>
+                        {isShared && (
+                          <button
+                            type="button"
+                            className={`check-circle ${habit.checkedInToday ? 'checked' : ''}`}
+                            disabled={rowBusy || habit.isActive === false}
+                            onClick={() => toggleSharedHabit(goal, habit)}
+                            title={habit.checkedInToday ? 'Undo today check-in' : `Check in ${habit.title}`}
+                          >
+                            {habit.checkedInToday ? <CheckMark /> : null}
+                          </button>
+                        )}
+                        <div className="shared-habit-info">
+                          <b>{habit.title}</b>
+                          <small className="muted">
+                            {habit.currentStreak || 0}-day streak
+                            {habit.checkedInToday
+                              ? (habit.type === 'Amount' && habit.todayAmount != null ? ` · ${habit.todayAmount} ${habit.unit} today` : ' · Done today')
+                              : ''}
+                          </small>
+                        </div>
+                        {isShared && habit.type === 'Amount' && !habit.checkedInToday && (
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="any"
+                            placeholder={habit.targetCount ? String(habit.targetCount) : habit.unit}
+                            value={draftAmounts[habit.id] ?? (habit.targetCount ?? '')}
+                            onChange={(e) => setDraftAmounts({ ...draftAmounts, [habit.id]: e.target.value })}
+                            style={{ width: 64, height: 30, border: '1px solid #c7ccda', borderRadius: 6, textAlign: 'center', fontSize: 11 }}
+                          />
+                        )}
+                        {isShared && (
+                          <button
+                            type="button"
+                            className="inline-link"
+                            disabled={busyKey === `del:${habit.id}`}
+                            onClick={() => removeSharedHabit(goal, habit)}
+                            title="Remove habit"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }) : (
+                    <p className="muted small" style={{ padding: '8px 0', margin: 0 }}>No habits in this goal yet.</p>
+                  )}
+                </div>
+
+                {isShared ? (
+                  <>
+                    <button
+                      type="button"
+                      className={`button ${isEditing ? 'button-outline' : 'button-primary'} full`}
+                      onClick={() => setOpenEditorGoalId(isEditing ? null : goal.id)}
+                    >
+                      {isEditing ? 'Close editor' : '✎ Edit goal & add habits'}
+                    </button>
+                    {isEditing && (
+                      <SharedGoalEditor
+                        goal={goal}
+                        busy={busyKey === `g:${goal.id}` || busyKey === `add:${goal.id}`}
+                        onSaveGoal={(vals) => saveSharedGoalEdit(goal, vals)}
+                        onAddHabit={(vals) => addHabitToSharedGoal(goal, vals)}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <div className="view-only-message">◉ &nbsp;You can view this goal, not edit it</div>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-function FriendGoalsPage({ friend, onBack }) {
-  const goals = [
-    { title: 'Trail Season', category: 'Health', visibility: 'Shared · you can edit', count: '2 of 3', habits: ['Run 5 km', 'Stretch', 'Sleep by 11'], streaks: [6, 14, 3] },
-    { title: 'Reading Nook', category: 'Mind', visibility: 'View only', count: '1 of 2', habits: ['Read 20 pages', 'Note one idea'], streaks: [9, 4] },
-    { title: 'Pantry Savings', category: 'Finance', visibility: 'View only', count: '1 of 1', habits: ['Log expenses'], streaks: [21] },
-  ];
+function SharedGoalEditor({ goal, busy, onSaveGoal, onAddHabit }) {
+  const [goalForm, setGoalForm] = useState({
+    title: goal.title || '',
+    description: goal.description || '',
+    priority: goal.priority || 'Medium',
+  });
+  const [habitForm, setHabitForm] = useState({
+    title: '',
+    priority: 'Medium',
+    type: 'Completed',
+    unit: '',
+    targetCount: '',
+  });
+
+  async function submitHabit(e) {
+    e.preventDefault();
+    const ok = await onAddHabit(habitForm);
+    if (ok) setHabitForm({ title: '', priority: 'Medium', type: 'Completed', unit: '', targetCount: '' });
+  }
+
   return (
-    <div className="friend-goals-page">
-      <button className="back-link" onClick={onBack}>‹ &nbsp;Friends</button>
-      <header className="friend-profile-head">
-        <span className="avatar avatar-large">{friend.name.split(' ').map((word) => word[0]).join('').slice(0, 2)}</span>
-        <div>
-          <h1>{friend.name}’s <em>goals</em></h1>
-          <p className="muted">@{friend.handle} · private goals are not shown</p>
+    <div className="shared-editor-box">
+      <form onSubmit={(e) => { e.preventDefault(); onSaveGoal(goalForm); }} style={{ display: 'grid', gap: 8 }}>
+        <span className="eyebrow">Edit shared goal</span>
+        <label>
+          Title
+          <input required maxLength="200" value={goalForm.title} onChange={(e) => setGoalForm({ ...goalForm, title: e.target.value })} />
+        </label>
+        <label>
+          Description
+          <textarea rows="2" maxLength="1000" value={goalForm.description} onChange={(e) => setGoalForm({ ...goalForm, description: e.target.value })} />
+        </label>
+        <div className="shared-inline-row">
+          <select value={goalForm.priority} onChange={(e) => setGoalForm({ ...goalForm, priority: e.target.value })}>
+            <option value="High">High priority</option>
+            <option value="Medium">Medium priority</option>
+            <option value="Low">Low priority</option>
+          </select>
+          <button className="button button-primary" disabled={busy}>Save goal</button>
         </div>
-      </header>
-      <div className="friend-goal-grid">
-        {goals.slice(0, friend.visibleGoals || 3).map((goal) => (
-          <article className="card friend-goal-card" key={goal.title}>
-            <div className="goal-card-top">
-              <span className="category-tag">{goal.category}</span>
-              <span className="priority priority-medium">{goal.visibility}</span>
-            </div>
-            <h2>{goal.title}</h2>
-            <div className="goal-progress-row"><span>Today’s check-ins</span><b>{goal.count}</b></div>
-            <div className="progress-track"><i style={{ width: goal.count === '1 of 1' ? '100%' : '66%' }} /></div>
-            <div className="friend-goal-habits">
-              {goal.habits.map((habit, index) => (
-                <div key={habit}><span>{habit}</span><small>{goal.streaks[index]}-day streak</small></div>
-              ))}
-            </div>
-            {goal.visibility.startsWith('Shared')
-              ? <button className="button button-primary full" disabled title="Shared goal edits are not connected to the API yet">✎ &nbsp;Edit this goal</button>
-              : <div className="view-only-message">◉ &nbsp;You can view this goal, not edit it</div>}
-          </article>
-        ))}
-      </div>
+      </form>
+
+      <form onSubmit={submitHabit} style={{ display: 'grid', gap: 8, paddingTop: 10, borderTop: '1px dashed var(--line)' }}>
+        <span className="eyebrow">Add habit to shared goal</span>
+        <input
+          required
+          maxLength="200"
+          placeholder="New habit title"
+          value={habitForm.title}
+          onChange={(e) => setHabitForm({ ...habitForm, title: e.target.value })}
+        />
+        <div className="shared-inline-row">
+          <select value={habitForm.type} onChange={(e) => setHabitForm({ ...habitForm, type: e.target.value })}>
+            <option value="Completed">Completed</option>
+            <option value="Amount">By amount</option>
+          </select>
+          <select value={habitForm.priority} onChange={(e) => setHabitForm({ ...habitForm, priority: e.target.value })}>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        {habitForm.type === 'Amount' && (
+          <div className="shared-inline-row">
+            <input
+              required
+              maxLength="50"
+              placeholder="Unit (e.g. pages)"
+              value={habitForm.unit}
+              onChange={(e) => setHabitForm({ ...habitForm, unit: e.target.value })}
+            />
+            <input
+              type="number"
+              min="1"
+              step="1"
+              placeholder="Target (opt)"
+              value={habitForm.targetCount}
+              onChange={(e) => setHabitForm({ ...habitForm, targetCount: e.target.value })}
+            />
+          </div>
+        )}
+        <button className="button button-outline full" disabled={busy}>+ Add habit</button>
+      </form>
     </div>
   );
 }

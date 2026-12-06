@@ -134,6 +134,18 @@ export const api = {
   badges: () => request('/api/badges'),
   myBadges: (habitId) =>
     request(habitId != null ? `/api/badges/me?habitId=${encodeURIComponent(habitId)}` : '/api/badges/me'),
+  friends: () => request('/api/friends'),
+  pendingFriendRequests: () => request('/api/friends/requests/pending'),
+  sendFriendRequest: (username) =>
+    request('/api/friends/requests', { method: 'POST', body: JSON.stringify({ username }) }),
+  acceptFriendRequest: (id) =>
+    request(`/api/friends/requests/${id}/accept`, { method: 'POST' }),
+  declineFriendRequest: (id) =>
+    request(`/api/friends/requests/${id}/decline`, { method: 'POST' }),
+  removeFriendship: (id) =>
+    request(`/api/friends/${id}`, { method: 'DELETE' }),
+  friendGoals: (friendId, sortBy = 'date') =>
+    request(`/api/friends/${friendId}/goals?sortBy=${encodeURIComponent(sortBy)}`),
 };
 
 export function signOut() {

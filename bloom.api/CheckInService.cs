@@ -24,6 +24,7 @@ public interface ICheckInService
 public class CheckInService(
     AppDbContext db,
     ICurrentUser currentUser,
+    IPermissionService permissions,
     IStreakService streakService) : ICheckInService
 {
     private record HabitInfo(
@@ -44,8 +45,8 @@ public class CheckInService(
         int days = 35,
         CancellationToken ct = default)
     {
-        var habit = await FindAccessibleHabitAsync(habitId, currentUser.UserId, ct);
-        if (habit is null)
+        var habit = await FindHabitAsync(habitId, ct);
+        if (habit is null || !await permissions.CanViewHabitAsync(currentUser.UserId, habitId, ct))
             return Fail<List<CheckInResponseDto>>(StatusCodes.Status404NotFound, "Habit not found.");
 
         var clampedDays = Math.Clamp(days, 1, 365);
@@ -110,8 +111,9 @@ public class CheckInService(
     {
         var userId = currentUser.UserId;
 
-        var habit = await FindAccessibleHabitAsync(habitId, userId, ct);
-        if (habit is null)
+        var habit = await FindHabitAsync(habitId, ct);
+        // Logging a check-in is an edit: owner, or a friend when the goal is Shared.
+        if (habit is null || !await permissions.CanEditHabitAsync(userId, habitId, ct))
             return Fail<CheckInResponseDto>(StatusCodes.Status404NotFound, "Habit not found.");
 
         if (!habit.IsActive)
@@ -206,8 +208,9 @@ public class CheckInService(
     {
         var userId = currentUser.UserId;
 
-        var habit = await FindAccessibleHabitAsync(habitId, userId, ct);
-        if (habit is null)
+        var habit = await FindHabitAsync(habitId, ct);
+        // Undoing a check-in is an edit: owner, or a friend when the goal is Shared.
+        if (habit is null || !await permissions.CanEditHabitAsync(userId, habitId, ct))
             return Fail<UndoCheckInResponseDto>(StatusCodes.Status404NotFound, "Habit not found.");
 
         var existingLog = await db.HabitLogs
@@ -240,8 +243,9 @@ public class CheckInService(
 
     public async Task<CheckInResult<HabitStatsDto>> GetStatsAsync(int habitId, CancellationToken ct = default)
     {
-        var habit = await FindAccessibleHabitAsync(habitId, currentUser.UserId, ct);
-        if (habit is null)
+        var habit = await FindHabitAsync(habitId, ct);
+        // Viewing stats is a read: owner, or a friend when the goal is View or Shared.
+        if (habit is null || !await permissions.CanViewHabitAsync(currentUser.UserId, habitId, ct))
             return Fail<HabitStatsDto>(StatusCodes.Status404NotFound, "Habit not found.");
 
         var logs = db.HabitLogs.AsNoTracking().Where(l => l.HabitId == habitId);
@@ -274,12 +278,12 @@ public class CheckInService(
         return new CheckInResult<HabitStatsDto>(stats, StatusCodes.Status200OK);
     }
 
-    // For now: the owner of the goal. TODO(Dev 6): also allow friends when the goal's Visibility is Shared.
-    private Task<HabitInfo?> FindAccessibleHabitAsync(int habitId, int userId, CancellationToken ct)
+    // Access is checked by IPermissionService at each call site (view for stats, edit for check-ins).
+    private Task<HabitInfo?> FindHabitAsync(int habitId, CancellationToken ct)
     {
         return db.Habits
             .AsNoTracking()
-            .Where(h => h.Id == habitId && h.Goal.UserId == userId)
+            .Where(h => h.Id == habitId)
             .Select(h => new HabitInfo(
                 h.Id,
                 h.Type,
