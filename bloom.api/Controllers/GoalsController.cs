@@ -13,11 +13,13 @@ public class GoalsController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly ICurrentUser _currentUser;
+    private readonly IPermissionService _permissions;
 
-    public GoalsController(AppDbContext context, ICurrentUser currentUser)
+    public GoalsController(AppDbContext context, ICurrentUser currentUser, IPermissionService permissions)
     {
         _context = context;
         _currentUser = currentUser;
+        _permissions = permissions;
     }
 
     private static GoalResponseDto ToResponse(Goal g) => new()
@@ -68,50 +70,74 @@ public class GoalsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<GoalResponseDto>> GetById(int id)
+    public async Task<ActionResult<GoalResponseDto>> GetById(int id, CancellationToken ct)
     {
         var userId = _currentUser.UserId;
 
+        if (!await _permissions.CanViewGoalAsync(userId, id, ct))
+            return NotFound();
+
         var goal = await _context.Goals
             .AsNoTracking()
-            .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+            .FirstOrDefaultAsync(g => g.Id == id, ct);
 
         return goal == null ? NotFound() : Ok(ToResponse(goal));
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, CreateGoalDto dto)
+    public async Task<IActionResult> Update(int id, CreateGoalDto dto, CancellationToken ct)
     {
         var userId = _currentUser.UserId;
 
         var goal = await _context.Goals
-            .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+            .FirstOrDefaultAsync(g => g.Id == id, ct);
 
         if (goal == null)
             return NotFound();
+
+        if (!await _permissions.CanEditGoalAsync(userId, id, ct))
+        {
+            // Hide private and non-friend goals as 404; return 403 when a friend can view but not edit.
+            var canView = await _permissions.CanViewGoalAsync(userId, id, ct);
+            return canView
+                ? Problem(detail: "Only the owner or friends on a shared goal can edit this goal.", statusCode: StatusCodes.Status403Forbidden)
+                : NotFound();
+        }
 
         goal.Title = dto.Title;
         goal.Description = dto.Description;
         goal.Priority = dto.Priority;
-        goal.Visibility = dto.Visibility;
 
-        await _context.SaveChangesAsync();
+        // Only the goal owner can change visibility (also guards against CreateGoalDto's default Visibility.View).
+        if (goal.UserId == userId)
+            goal.Visibility = dto.Visibility;
+
+        await _context.SaveChangesAsync(ct);
         return NoContent();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         var userId = _currentUser.UserId;
 
         var goal = await _context.Goals
-            .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+            .FirstOrDefaultAsync(g => g.Id == id, ct);
 
         if (goal == null)
             return NotFound();
 
+        if (goal.UserId != userId)
+        {
+            // Hide private and non-friend goals as 404; return 403 when a friend tries to delete a visible goal.
+            var canView = await _permissions.CanViewGoalAsync(userId, id, ct);
+            return canView
+                ? Problem(detail: "Only the goal owner can delete this goal.", statusCode: StatusCodes.Status403Forbidden)
+                : NotFound();
+        }
+
         _context.Goals.Remove(goal);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(ct);
         return NoContent();
     }
 }
