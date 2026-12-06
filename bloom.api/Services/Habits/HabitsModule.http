@@ -1,0 +1,201 @@
+@baseUrl = http://localhost:5212
+@token = PASTE_YOUR_JWT_TOKEN_HERE
+@goalId = 1
+@secondGoalId = 2
+@habitId = 1
+@categoryId = 1
+
+### 0a. Register a user (if needed) — Expected: 201 Created
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Salma",
+  "username": "salma_dev3",
+  "email": "salma@example.com",
+  "password": "Password123!"
+}
+
+### 0b. Login to get JWT token — Expected: 200 OK
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "salma_dev3",
+  "password": "Password123!"
+}
+
+### 0c. Create a first Goal (for testing) — Expected: 201 Created
+POST {{baseUrl}}/api/goals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Read More Books",
+  "description": "Build a daily reading routine",
+  "priority": "High",
+  "visibility": "View"
+}
+
+### 0d. Create a second Goal (for testing MoveToGoal) — Expected: 201 Created
+POST {{baseUrl}}/api/goals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Health & Wellness",
+  "description": "Daily health habits",
+  "priority": "Medium",
+  "visibility": "Private"
+}
+
+### 1. Create an Amount habit (with optional CategoryId) — Expected: 201 Created (+ Location header)
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "  Read 20 pages  ",
+  "description": "  Read non-fiction before bed  ",
+  "priority": "High",
+  "type": "Amount",
+  "targetCount": 20,
+  "unit": "  pages  ",
+  "goalId": {{goalId}}
+}
+
+### 2. Create a Completed habit without priority (defaults to Medium) — Expected: 201 Created (priority = "Medium")
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Morning stretch",
+  "type": "Completed",
+  "goalId": {{goalId}}
+}
+
+### 3. Validation error: Amount habit without Unit — Expected: 400 Bad Request
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Drink water",
+  "type": "Amount",
+  "targetCount": 8,
+  "goalId": {{goalId}}
+}
+
+### 4. Validation error: Completed habit with TargetCount and Unit — Expected: 400 Bad Request
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Meditate",
+  "type": "Completed",
+  "targetCount": 10,
+  "unit": "minutes",
+  "goalId": {{goalId}}
+}
+
+### 5. Validation error: Missing GoalId / Title — Expected: 400 Bad Request
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "type": "Completed"
+}
+
+### 6. Unknown GoalId — Expected: 404 Not Found
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Orphan habit",
+  "type": "Completed",
+  "goalId": 99999
+}
+
+### 7. Unknown CategoryId — Expected: 404 Not Found
+POST {{baseUrl}}/api/habits
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Habit with missing category",
+  "type": "Completed",
+  "goalId": {{goalId}},
+  "categoryId": 99999
+}
+
+### 8. Get habit by ID — Expected: 200 OK
+GET {{baseUrl}}/api/habits/{{habitId}}
+Authorization: Bearer {{token}}
+
+### 9. Get unknown habit by ID — Expected: 404 Not Found
+GET {{baseUrl}}/api/habits/99999
+Authorization: Bearer {{token}}
+
+### 10. Get habits for a goal (default sort: StartDate, then Id) — Expected: 200 OK
+GET {{baseUrl}}/api/goals/{{goalId}}/habits
+Authorization: Bearer {{token}}
+
+### 11. Get habits for a goal sorted by priority (High -> Medium -> Low, then Id) — Expected: 200 OK
+GET {{baseUrl}}/api/goals/{{goalId}}/habits?sortBy=priority
+Authorization: Bearer {{token}}
+
+### 12. Get habits for unknown goal — Expected: 404 Not Found
+GET {{baseUrl}}/api/goals/99999/habits
+Authorization: Bearer {{token}}
+
+### 13. Full replace update (PUT) — Expected: 200 OK
+PUT {{baseUrl}}/api/habits/{{habitId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Read 30 pages",
+  "description": "Updated target",
+  "priority": "Low",
+  "type": "Amount",
+  "targetCount": 30,
+  "unit": "pages",
+  "startDate": "2026-12-06",
+  "isActive": true,
+  "categoryId": null
+}
+
+### 14. Move habit to another goal (PATCH) — Expected: 200 OK
+PATCH {{baseUrl}}/api/habits/{{habitId}}/goal
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "goalId": {{secondGoalId}}
+}
+
+### 15. Move habit to the SAME goal it is already in — Expected: 400 Bad Request
+PATCH {{baseUrl}}/api/habits/{{habitId}}/goal
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "goalId": {{secondGoalId}}
+}
+
+### 16. Remove habit from wrong goal — Expected: 404 Not Found
+DELETE {{baseUrl}}/api/goals/{{goalId}}/habits/{{habitId}}
+Authorization: Bearer {{token}}
+
+### 17. Remove habit from its goal (deletes habit) — Expected: 204 No Content
+DELETE {{baseUrl}}/api/goals/{{secondGoalId}}/habits/{{habitId}}
+Authorization: Bearer {{token}}
+
+### 18. Delete habit directly by ID — Expected: 204 No Content (404 if already deleted)
+DELETE {{baseUrl}}/api/habits/{{habitId}}
+Authorization: Bearer {{token}}
