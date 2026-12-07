@@ -61,6 +61,14 @@ public class GlobalExceptionHandler(
                 "A record with the same unique value already exists.");
         }
 
+        if (FindSqlException(exception) is { Number: 40613 or 40197 or 40501 or 49918 or 49919 or 49920 or -2 })
+        {
+            return (
+                StatusCodes.Status503ServiceUnavailable,
+                "Service Unavailable",
+                "The database is waking up. Please try again in a few seconds.");
+        }
+
         if (exception is UnauthorizedAccessException)
         {
             return (
@@ -81,5 +89,17 @@ public class GlobalExceptionHandler(
             StatusCodes.Status500InternalServerError,
             "An unexpected error occurred.",
             environment.IsDevelopment() ? exception.Message : null);
+    }
+
+    private static SqlException? FindSqlException(Exception? exception)
+    {
+        while (exception is not null)
+        {
+            if (exception is SqlException sqlEx)
+                return sqlEx;
+            exception = exception.InnerException;
+        }
+
+        return null;
     }
 }

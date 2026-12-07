@@ -244,7 +244,7 @@ export default function App() {
       const goalsById = Object.fromEntries(goalsData.map((g) => [g.id, g]));
       const categoriesById = Object.fromEntries(categoriesData.map((c) => [c.id, c]));
       const summaryByHabitId = Object.fromEntries((summaryData?.habits || []).map((s) => [s.habitId, s]));
-      const todayIso = todayIso();
+      const todayDate = todayIso();
       const yesterdayIso = offsetIso(-1);
 
       const flatHabits = habitGroups.flat().map((h) => ({
@@ -253,7 +253,7 @@ export default function App() {
         categoryName: h.categoryId ? (categoriesById[h.categoryId]?.name || '') : '',
         checkedInToday: h.checkedInToday !== undefined
           ? Boolean(h.checkedInToday)
-          : Boolean(summaryByHabitId[h.id]?.checkedInToday || h.lastCheckInDate === todayIso),
+          : Boolean(summaryByHabitId[h.id]?.checkedInToday || h.lastCheckInDate === todayDate),
         checkedInYesterday: h.checkedInYesterday !== undefined
           ? Boolean(h.checkedInYesterday)
           : h.lastCheckInDate === yesterdayIso,

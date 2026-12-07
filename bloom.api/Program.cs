@@ -21,9 +21,16 @@ AppClock.Configure(builder.Configuration["App:TimeZone"]);
 
 // Add services to the container.
 
+var defaultConnectionString = builder.Configuration.GetConnectionString("Default");
+if (!EF.IsDesignTime && string.IsNullOrWhiteSpace(defaultConnectionString))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:Default is missing. Set it in appsettings / user-secrets, or in Azure App Service under Connection strings with name 'Default'.");
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Default"));
+    options.UseSqlServer(defaultConnectionString);
 
     if (builder.Environment.IsDevelopment())
     {
