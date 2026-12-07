@@ -1,13 +1,22 @@
-# Bloom frontend
+# Bloom Frontend
 
-React and JavaScript frontend based on the Depi Figma project copy.
+React 18 + Vite 5 web application for the **Bloom Shared Habit Tracker**, built from the team's Figma design system.
 
-## Run locally
+## Run Locally
 
-1. In this directory, run `pnpm install` and `pnpm dev`.
-2. Open the local address printed by Vite. On the login screen, choose **Explore a preview of the app** to browse every screen without an API or database.
-3. For real sign-in and goal persistence, also start the API on `http://localhost:5212`. API requests are proxied to the .NET API.
+1. Install dependencies and start the dev server:
+   ```bash
+   pnpm install
+   pnpm dev
+   ```
+2. Open the local URL printed by Vite.
+3. For full live persistence (auth, profile, goals, categories, habits, check-ins, streaks, badges, friends, and shared goals), start `bloom.api` on `http://localhost:5212`. Vite proxies `/api/*` requests to the .NET API automatically.
+4. To browse every screen without running the API or database, choose **Explore a preview of the app** on the login screen (uses sample data and browser `localStorage`).
 
-Build a production bundle with `pnpm build`.
+## Build for Production
 
-Authentication and goal management use the current API outside preview mode. Habits, check-ins, friends, badge progress, and editable profile fields are stored in browser local storage until corresponding API endpoints are available. Preview mode uses sample goals and browser-local state.
+```bash
+pnpm build
+```
+
+In production (`.github/workflows/azure-deploy.yml`), `frontend/dist/` is copied into `bloom.api/wwwroot/` and served directly by ASP.NET Core alongside the API.

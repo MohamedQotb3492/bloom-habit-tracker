@@ -17,6 +17,9 @@ public class HabitsController : ControllerBase
         _habitService = habitService;
     }
 
+    /// <summary>
+    /// Get a habit by ID if the current user has permission to view it.
+    /// </summary>
     [HttpGet("habits/{id}")]
     [ProducesResponseType(typeof(HabitResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -26,6 +29,9 @@ public class HabitsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>
+    /// List habits belonging to a goal, optionally sorted by date or priority.
+    /// </summary>
     [HttpGet("goals/{goalId}/habits")]
     [ProducesResponseType(typeof(List<HabitResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -38,6 +44,9 @@ public class HabitsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>
+    /// Create a new habit under a goal (owner or friend on a shared goal).
+    /// </summary>
     [HttpPost("habits")]
     [ProducesResponseType(typeof(HabitResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -53,6 +62,9 @@ public class HabitsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
+    /// <summary>
+    /// Update a habit's details, target, priority, category, or active status.
+    /// </summary>
     [HttpPut("habits/{id}")]
     [ProducesResponseType(typeof(HabitResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -66,6 +78,9 @@ public class HabitsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>
+    /// Move a habit to a different goal.
+    /// </summary>
     [HttpPatch("habits/{id}/goal")]
     [ProducesResponseType(typeof(HabitResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -79,6 +94,9 @@ public class HabitsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>
+    /// Remove and delete a habit from a specific goal.
+    /// </summary>
     [HttpDelete("goals/{goalId}/habits/{habitId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -91,6 +109,9 @@ public class HabitsController : ControllerBase
         return result.IsSuccess ? NoContent() : ToProblem(result);
     }
 
+    /// <summary>
+    /// Delete a habit along with its check-in logs and earned badges.
+    /// </summary>
     [HttpDelete("habits/{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

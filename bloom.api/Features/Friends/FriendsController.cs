@@ -12,6 +12,9 @@ public class FriendsController(
     ICurrentUser currentUser,
     IValidator<SendFriendRequestDto> sendRequestValidator) : ControllerBase
 {
+    /// <summary>
+    /// Send a friend request to another user by username.
+    /// </summary>
     [HttpPost("requests")]
     public async Task<IActionResult> SendRequest([FromBody] SendFriendRequestDto request, CancellationToken ct)
     {
@@ -26,6 +29,9 @@ public class FriendsController(
         return StatusCode(result.StatusCode, result.Data);
     }
 
+    /// <summary>
+    /// Accept an incoming pending friend request.
+    /// </summary>
     [HttpPost("requests/{id:int}/accept")]
     public async Task<IActionResult> AcceptRequest(int id, CancellationToken ct)
     {
@@ -36,6 +42,9 @@ public class FriendsController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    /// Decline an incoming pending friend request.
+    /// </summary>
     [HttpPost("requests/{id:int}/decline")]
     public async Task<IActionResult> DeclineRequest(int id, CancellationToken ct)
     {
@@ -46,6 +55,9 @@ public class FriendsController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    /// List the current user's accepted friends.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetFriends(CancellationToken ct)
     {
@@ -53,6 +65,9 @@ public class FriendsController(
         return Ok(friends);
     }
 
+    /// <summary>
+    /// List incoming and outgoing pending friend requests.
+    /// </summary>
     [HttpGet("requests/pending")]
     public async Task<IActionResult> GetPendingRequests(CancellationToken ct)
     {
@@ -60,6 +75,9 @@ public class FriendsController(
         return Ok(pending);
     }
 
+    /// <summary>
+    /// Unfriend an accepted friend or cancel an outgoing pending request.
+    /// </summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> RemoveFriendship(int id, CancellationToken ct)
     {
@@ -70,6 +88,9 @@ public class FriendsController(
         return NoContent();
     }
 
+    /// <summary>
+    /// List a friend's visible (View and Shared) goals, sorted by date or priority.
+    /// </summary>
     [HttpGet("{friendId:int}/goals")]
     public async Task<IActionResult> GetFriendGoals(int friendId, [FromQuery] string sortBy = "date", CancellationToken ct = default)
     {

@@ -12,6 +12,9 @@ public class AuthController(
     IValidator<RegisterRequestDto> registerValidator,
     IValidator<LoginRequestDto> loginValidator) : ControllerBase
 {
+    /// <summary>
+    /// Register a new user account and return a JWT access token.
+    /// </summary>
     [AllowAnonymous]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request, CancellationToken ct)
@@ -27,6 +30,9 @@ public class AuthController(
         return StatusCode(result.StatusCode, result.Data);
     }
 
+    /// <summary>
+    /// Sign in with a username or email and password to receive a JWT access token.
+    /// </summary>
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken ct)

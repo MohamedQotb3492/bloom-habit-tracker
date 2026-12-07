@@ -12,6 +12,9 @@ public class UsersController(
     IUserService userService,
     IValidator<UpdateUserProfileDto> updateValidator) : ControllerBase
 {
+    /// <summary>
+    /// Get the currently authenticated user's profile.
+    /// </summary>
     [HttpGet("me")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -24,6 +27,9 @@ public class UsersController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    /// Update the current user's display name.
+    /// </summary>
     [HttpPut("me")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -41,6 +47,9 @@ public class UsersController(
         return Ok(result.Data);
     }
 
+    /// <summary>
+    /// Permanently delete the current user's account and all associated data.
+    /// </summary>
     [HttpDelete("me")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

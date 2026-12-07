@@ -32,6 +32,9 @@ public class GoalsController : ControllerBase
         Visibility = g.Visibility
     };
 
+    /// <summary>
+    /// Create a new goal for the current user.
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult<GoalResponseDto>> Create(CreateGoalDto dto)
     {
@@ -50,6 +53,9 @@ public class GoalsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = goal.Id }, ToResponse(goal));
     }
 
+    /// <summary>
+    /// List the current user's goals, sorted by date or priority.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<GoalResponseDto>>> GetAll([FromQuery] string sortBy = "date")
     {
@@ -69,6 +75,9 @@ public class GoalsController : ControllerBase
         return Ok(goals.Select(ToResponse).ToList());
     }
 
+    /// <summary>
+    /// Get a goal by ID if owned by the current user or visible via a friend.
+    /// </summary>
     [HttpGet("{id}")]
     public async Task<ActionResult<GoalResponseDto>> GetById(int id, CancellationToken ct)
     {
@@ -84,6 +93,9 @@ public class GoalsController : ControllerBase
         return goal == null ? NotFound() : Ok(ToResponse(goal));
     }
 
+    /// <summary>
+    /// Update a goal (owner or accepted friends on a shared goal; only the owner can change visibility).
+    /// </summary>
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, CreateGoalDto dto, CancellationToken ct)
     {
@@ -116,6 +128,9 @@ public class GoalsController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// Delete a goal and its associated habits and badges (owner only).
+    /// </summary>
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {

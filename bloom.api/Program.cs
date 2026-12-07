@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using bloom.api.Common;
 using bloom.api.Data;
@@ -94,7 +95,19 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new OpenApiInfo { Title = "Bloom Habit Tracker API", Version = "v1" });
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Bloom Habit Tracker API",
+        Version = "v1",
+        Description = "Collaborative habit tracker API for managing goals, daily habit check-ins, streaks, milestone badges, and shared friend goals."
+    });
+
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {

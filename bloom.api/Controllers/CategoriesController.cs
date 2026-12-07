@@ -17,6 +17,9 @@ public class CategoriesController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// List all habit categories ordered alphabetically.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<List<CategoryResponseDto>>> GetAll()
     {
@@ -29,6 +32,9 @@ public class CategoriesController : ControllerBase
         return Ok(categories);
     }
 
+    /// <summary>
+    /// Create a new habit category.
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult<CategoryResponseDto>> Create(CreateCategoryDto dto)
     {
